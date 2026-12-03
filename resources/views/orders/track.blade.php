@@ -13,19 +13,22 @@
     </div>
 
     <div class="shell max-w-3xl py-14 sm:py-20">
-        <form action="{{ route('orders.track') }}" method="GET" class="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
+        <form action="{{ route('orders.track') }}" method="POST" class="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
+            @csrf
             <div>
                 <label for="order_number" class="label">Order number</label>
-                <input type="text" id="order_number" name="order_number" value="{{ request('order_number') }}" required placeholder="ORD-20261104-XXXXX" class="field">
+                <input type="text" id="order_number" name="order_number" value="{{ $orderNumber ?? old('order_number') }}" required maxlength="64" placeholder="ORD-20261104-XXXXX" class="field">
+                @error('order_number')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label for="email" class="label">Email</label>
-                <input type="email" id="email" name="email" value="{{ request('email') }}" placeholder="you@hospital.org" class="field">
+                <input type="email" id="email" name="email" value="{{ $email ?? old('email') }}" required maxlength="255" placeholder="you@hospital.org" class="field">
+                @error('email')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="btn-primary !py-2.5">Track</button>
         </form>
 
-        @if(request()->has('order_number'))
+        @if($orderNumber)
             @if($order)
                 @php
                     $steps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
@@ -41,6 +44,9 @@
                         <span class="self-start border border-brand-600 px-3 py-1 text-[13px] font-semibold capitalize text-brand-700">{{ str_replace('_', ' ', $order->status) }}</span>
                     </div>
 
+                    @if($canDownload)
+                        <a href="{{ route('orders.pdf', $order->order_number) }}" class="btn-outline mt-6">Download invoice (PDF)</a>
+                    @endif
                     <ol class="mt-8 grid grid-cols-5 text-center text-[13px]">
                         @foreach($steps as $idx => $step)
                             <li class="relative">
@@ -68,7 +74,7 @@
                 </section>
             @else
                 <div class="mt-10 border border-slate-300 p-6 text-[15px]">
-                    <p class="font-bold text-ink">No order found for {{ request('order_number') }}</p>
+                    <p class="font-bold text-ink">No order matched those details.</p>
                     <p class="mt-1 text-slate-600">Check the reference in your confirmation email, or <a href="{{ route('contact') }}" class="font-semibold text-brand-700 hover:underline">contact us</a>.</p>
                 </div>
             @endif

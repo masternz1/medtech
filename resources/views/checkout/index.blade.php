@@ -18,7 +18,7 @@
             subtotal: {{ (float) $subtotal }},
             vatRate: {{ (float) $vatRate }},
             sameBilling: true,
-            paymentMethod: 'paystack',
+            paymentMethod: @js(old('payment_method', $paymentMethods[0])),
             get shippingCost() {
                 const method = this.shippingMethods.find(m => m.id == this.selectedMethodId);
                 if (!method) return 0;
@@ -39,6 +39,13 @@
          }">
         <form action="{{ route('checkout.store') }}" method="POST">
             @csrf
+            @if($errors->any())
+                <ul role="alert" class="mb-6 list-disc bg-red-50 p-4 pl-8 text-sm text-red-800">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            @endif
             <div class="grid items-start gap-12 lg:grid-cols-12">
 
                 <div class="space-y-16 lg:col-span-7">
@@ -129,17 +136,21 @@
                     <section>
                         <h2 class="sec-title mb-8">4. Payment</h2>
                         <div class="space-y-2">
+                        @if(in_array('paystack', $paymentMethods, true))
                         <label class="flex cursor-pointer gap-3 border p-4" :class="paymentMethod === 'paystack' ? 'border-brand-600' : 'border-slate-200 hover:border-slate-400'">
                             <input type="radio" name="payment_method" value="paystack" x-model="paymentMethod" class="mt-1 text-brand-600 focus:ring-brand-600">
                             <span class="flex-1"><b class="block text-[15px] text-ink">Paystack</b><span class="block text-sm text-slate-600">Pay by card, bank transfer or USSD.</span></span>
                         </label>
+                        @endif
+                        @if(in_array('flutterwave', $paymentMethods, true))
                         <label class="flex cursor-pointer gap-3 border p-4" :class="paymentMethod === 'flutterwave' ? 'border-brand-600' : 'border-slate-200 hover:border-slate-400'">
                             <input type="radio" name="payment_method" value="flutterwave" x-model="paymentMethod" class="mt-1 text-brand-600 focus:ring-brand-600">
                             <span class="flex-1"><b class="block text-[15px] text-ink">Flutterwave</b><span class="block text-sm text-slate-600">Mastercard, Visa, Verve and West African bank payments.</span></span>
                         </label>
+                        @endif
                         <label class="flex cursor-pointer gap-3 border p-4" :class="paymentMethod === 'bank_transfer' ? 'border-brand-600' : 'border-slate-200 hover:border-slate-400'">
                             <input type="radio" name="payment_method" value="bank_transfer" x-model="paymentMethod" class="mt-1 text-brand-600 focus:ring-brand-600">
-                            <span class="flex-1"><b class="block text-[15px] text-ink">Bank transfer against a proforma invoice</b><span class="block text-sm text-slate-600">We send our account details and an invoice for your procurement team.</span></span>
+                            <span class="flex-1"><b class="block text-[15px] text-ink">Bank transfer against a proforma invoice</b><span class="block text-sm text-slate-600">Place your order and follow the payment instructions on the confirmation page.</span></span>
                         </label>
                         </div>
 

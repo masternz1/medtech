@@ -6,12 +6,20 @@ use App\Filament\Resources\EnquiryResource\Pages;
 use App\Models\Enquiry;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 
-class EnquiryResource extends Resource
+class EnquiryResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'view_enquiries',
+        'view' => 'view_enquiries',
+        'update' => 'manage_enquiries',
+        'delete' => 'manage_enquiries',
+        'deleteAny' => 'manage_enquiries',
+    ];
+
     protected static ?string $model = Enquiry::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-left-right';

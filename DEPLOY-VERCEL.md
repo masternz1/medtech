@@ -8,7 +8,7 @@ Vercel is "serverless", which means three things for this project:
 3. **Nothing can run `php artisan` on Vercel.** Run migrations from your own computer.
 
 The built website assets are already in `public/build`, because the PHP runtime does not run npm.
-Run `npm run build` again and commit `public/build` whenever you change styles.
+Run `npm run build:laravel` again and commit `public/build` whenever you change styles for this standalone Laravel deployment.
 
 ## 1. Supabase
 

@@ -38,7 +38,7 @@
                         <div><dt class="text-slate-500">Account number</dt><dd class="font-mono font-semibold text-ink">{{ $siteSettings['bank_account_number'] }}</dd></div>
                     </dl>
                 @else
-                    <p class="mt-2 text-[15px] leading-relaxed text-slate-600">We will send our bank details for <b class="text-ink">{{ number_format($order->total, 2) }} {{ $order->currency }}</b> with the invoice. Quote <b class="text-ink">{{ $order->order_number }}</b> as the payment reference.</p>
+                    <p class="mt-2 text-[15px] leading-relaxed text-slate-600"><a href="{{ route('contact') }}" class="font-semibold text-brand-700 hover:underline">Contact us</a> for bank details. Include your order reference <b class="text-ink">{{ $order->order_number }}</b>.</p>
                 @endif
                 <p class="mt-4 text-[15px] text-slate-600">After paying, send proof of payment through our <a href="{{ route('contact') }}" class="font-semibold text-brand-700 hover:underline">contact page</a>@if($company['email']) or to <a href="mailto:{{ $company['email'] }}" class="font-semibold text-brand-700 hover:underline">{{ $company['email'] }}</a>@endif.</p>
             </section>

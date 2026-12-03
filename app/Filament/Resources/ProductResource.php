@@ -6,13 +6,22 @@ use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Product;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
 
-class ProductResource extends Resource
+class ProductResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'view_products',
+        'view' => 'view_products',
+        'create' => 'create_products',
+        'update' => 'edit_products',
+        'delete' => 'delete_products',
+        'deleteAny' => 'delete_products',
+    ];
+
     protected static ?string $model = Product::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-cube';

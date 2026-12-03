@@ -1,6 +1,6 @@
 # MedEquip Pro — Medical Equipment E-Commerce Platform
 
-A professional, scalable medical equipment e-commerce and business management platform built with Laravel 11, Filament 3, Livewire 3, and Supabase PostgreSQL.
+A medical equipment e-commerce platform with a Next.js storefront, a Laravel backend, and Filament administration.
 
 ---
 
@@ -8,10 +8,10 @@ A professional, scalable medical equipment e-commerce and business management pl
 
 | Layer | Technology |
 |---|---|
-| Backend | Laravel 11, PHP 8.3 |
+| Backend | Laravel 12, PHP 8.3+ |
 | Admin Panel | Filament 3 |
-| Frontend | Blade, Livewire 3, Alpine.js, Tailwind CSS |
-| Build Tool | Vite |
+| Storefront | Next.js App Router, React, Tailwind CSS |
+| Laravel pages | Blade, Livewire 3, Alpine.js, Vite |
 | Database | PostgreSQL (Supabase managed) |
 | File Storage | Supabase Storage (S3-compatible) |
 | Payments | Paystack, Flutterwave |
@@ -25,7 +25,7 @@ A professional, scalable medical equipment e-commerce and business management pl
 
 - PHP 8.3+
 - Composer 2.x
-- Node.js 18+ and npm
+- Node.js 20.9+ and npm
 - PostgreSQL (via Supabase)
 
 ---
@@ -40,7 +40,7 @@ cd medical-web
 
 ### 2. Install PHP dependencies
 ```bash
-composer install --no-security-blocking
+composer install
 ```
 
 ### 3. Install Node dependencies
@@ -65,6 +65,7 @@ php artisan migrate --seed
 ### 6. Create admin user
 ```bash
 php artisan make:filament-user
+php artisan storefront:grant-admin you@example.com
 ```
 
 ### 7. Storage link
@@ -72,18 +73,26 @@ php artisan make:filament-user
 php artisan storage:link
 ```
 
-### 8. Build frontend assets
+### 8. Build Laravel assets
+```bash
+npm run build:laravel
+```
+
+### 9. Start the backend and storefront
+
+Start Laravel in one terminal:
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Start Next.js in another terminal:
 ```bash
 npm run dev
 ```
 
-### 9. Start the development server
-```bash
-php artisan serve
-```
+Open [the storefront](http://localhost:3000) or [the admin panel](http://localhost:3000/admin). The storefront uses the existing database and products. In Laravel's `.env`, set `APP_URL=http://localhost:3000` so links generated outside an HTTP request use the storefront address.
 
-Visit: http://localhost:8000
-Admin panel: http://localhost:8000/admin
+Next.js connects to Laravel at `http://127.0.0.1:8000` by default. Set `LARAVEL_BACKEND_URL` in `frontend/.env.local` to use another Laravel origin. The homepage, equipment catalogue and detail, category and brand directories, service pages, about page, FAQ, and policy pages render in Next.js. Laravel serves the cart, checkout, payment callbacks, account, quotation, contact, PDF and admin routes through the same public origin.
 
 ---
 
@@ -116,15 +125,12 @@ Default roles:
 
 ## Production Deployment
 
-See `docs/deployment.md` for full Ubuntu VPS deployment guide.
+Deploy Laravel as a separate PHP service with its document root set to `public/`. Build its Blade assets with `npm run build:laravel`. Set Laravel's `APP_URL` to the public Next.js URL and use HTTPS on the public origin. Keep session cookies scoped to the public hostname.
 
-Quick summary:
-1. Ubuntu 24.04 LTS VPS
-2. Nginx + PHP-FPM 8.3
-3. Supabase PostgreSQL (external)
-4. Supervisor for queue workers
-5. Laravel Scheduler via cron
-6. Let's Encrypt SSL
+Set `LARAVEL_BACKEND_URL` to the PHP service's reachable origin before running `npm run build` and keep the same value when running `npm run start`. Route public traffic to Next.js so it can serve the React pages and forward Laravel requests on the same domain.
+
+The existing [Vercel guide](DEPLOY-VERCEL.md) covers the standalone Laravel deployment.
+The [Hostinger Web and Cloud guide](DEPLOY-HOSTINGER.md) covers the GitHub-connected storefront and its Laravel backend.
 
 ---
 
@@ -143,7 +149,7 @@ Quick summary:
 
 - Never commit `.env` files
 - All payment verifications are server-side
-- Webhook signatures are verified (HMAC)
+- Paystack and Flutterwave return callbacks verify transactions with the provider API before confirming payment
 - Role-based access control enforced throughout
 
 ---

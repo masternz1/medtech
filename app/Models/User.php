@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail, FilamentUser
@@ -89,6 +90,14 @@ class User extends Authenticatable implements MustVerifyEmail, FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_staff;
+        if (!$this->is_staff) {
+            return false;
+        }
+
+        $oldDemoStaff = ['admin', 'sales', 'inventory', 'orders', 'content'];
+        $demoEmails = array_map(fn ($name) => $name.'@medequippro.com', $oldDemoStaff);
+
+        return !app()->isProduction() || !in_array(strtolower($this->email), $demoEmails, true)
+            || !Hash::check('password', $this->password);
     }
 }

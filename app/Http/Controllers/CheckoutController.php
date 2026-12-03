@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Inventory;
 use App\Models\Payment;
-use App\Models\Product;
 use App\Models\ShippingMethod;
 use App\Models\StockMovement;
 use App\Services\CartService;
+use App\Services\CustomerRecordAccess;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CheckoutController extends Controller
@@ -34,6 +38,10 @@ class CheckoutController extends Controller
 
         $subtotal = $this->cartService->getSubtotal();
         $shippingMethods = ShippingMethod::active()->get();
+        if ($shippingMethods->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Delivery options are temporarily unavailable. Contact us for a quotation.');
+        }
+
         $defaultShipping = $shippingMethods->first();
         $shippingCost = $defaultShipping ? $defaultShipping->getCostForOrder($subtotal) : 0;
         $vatRate = (float) config('env.VAT_RATE', 0);
@@ -42,6 +50,7 @@ class CheckoutController extends Controller
 
         $user = Auth::user();
         $defaultAddress = $user?->defaultShippingAddress;
+        $paymentMethods = $this->paymentMethods();
 
         return view('checkout.index', compact(
             'cart',
@@ -53,7 +62,8 @@ class CheckoutController extends Controller
             'taxAmount',
             'total',
             'user',
-            'defaultAddress'
+            'defaultAddress',
+            'paymentMethods'
         ));
     }
 
@@ -70,8 +80,8 @@ class CheckoutController extends Controller
             'guest_email'         => ['required', 'email', 'max:255'],
             'guest_phone'         => ['required', 'string', 'max:50'],
             'organization_name'   => ['nullable', 'string', 'max:255'],
-            'shipping_method_id'  => ['required', 'exists:shipping_methods,id'],
-            'payment_method'      => ['required', 'in:paystack,flutterwave,bank_transfer'],
+            'shipping_method_id'  => ['required', Rule::exists('shipping_methods', 'id')->where('is_active', true)],
+            'payment_method'      => ['required', Rule::in($this->paymentMethods())],
             'customer_note'       => ['nullable', 'string', 'max:1000'],
 
             // Shipping Address
@@ -89,12 +99,7 @@ class CheckoutController extends Controller
             'billing_country'     => ['nullable', 'string', 'max:100'],
         ]);
 
-        $subtotal = $this->cartService->getSubtotal();
-        $shippingMethod = ShippingMethod::findOrFail($validated['shipping_method_id']);
-        $shippingCost = $shippingMethod->getCostForOrder($subtotal);
-        $vatRate = (float) config('env.VAT_RATE', 0);
-        $taxAmount = $subtotal * ($vatRate / 100);
-        $total = $subtotal + $shippingCost + $taxAmount;
+        $shippingMethod = ShippingMethod::active()->findOrFail($validated['shipping_method_id']);
 
         $orderNumber = 'ORD-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
@@ -121,6 +126,29 @@ class CheckoutController extends Controller
 
         DB::beginTransaction();
         try {
+            $lockedCart = $cart->newQuery()->lockForUpdate()->findOrFail($cart->id);
+            $items = $lockedCart->items()->with('product')->orderBy('product_id')->lockForUpdate()->get();
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
+            }
+
+            $inventory = Inventory::whereIn('product_id', $items->pluck('product_id'))
+                ->orderBy('product_id')->lockForUpdate()->get()->keyBy('product_id');
+            foreach ($items as $item) {
+                $product = $item->product;
+                $stock = $inventory->get($item->product_id);
+                if (!$product || $product->status !== 'active' || $product->isQuoteOnly()
+                    || (float) $product->price !== (float) $item->unit_price
+                    || ($stock && !$stock->allow_backorder && $item->quantity > $stock->quantity - $stock->reserved_quantity)) {
+                    throw ValidationException::withMessages(['cart' => 'A price or stock level changed. Review your cart before checking out again.']);
+                }
+            }
+
+            $subtotal = $items->sum(fn ($item) => (float) $item->unit_price * $item->quantity);
+            $shippingCost = $shippingMethod->getCostForOrder($subtotal);
+            $taxAmount = round($subtotal * ((float) config('env.VAT_RATE', 0) / 100), 2);
+            $total = round($subtotal + $shippingCost + $taxAmount, 2);
+
             $order = Order::create([
                 'user_id'            => Auth::id(),
                 'order_number'       => $orderNumber,
@@ -142,7 +170,7 @@ class CheckoutController extends Controller
             ]);
 
             // Create order items & adjust inventory
-            foreach ($cart->items as $item) {
+            foreach ($items as $item) {
                 $product = $item->product;
 
                 OrderItem::create([
@@ -156,8 +184,7 @@ class CheckoutController extends Controller
                 ]);
 
                 // Inventory decrement and log
-                if ($product && $product->inventory) {
-                    $inv = $product->inventory;
+                if ($inv = $inventory->get($item->product_id)) {
                     $qtyBefore = $inv->quantity;
                     $qtyAfter = max(0, $qtyBefore - $item->quantity);
                     $inv->update(['quantity' => $qtyAfter]);
@@ -165,7 +192,7 @@ class CheckoutController extends Controller
                     StockMovement::create([
                         'product_id'      => $product->id,
                         'type'            => 'sale',
-                        'quantity'        => -$item->quantity,
+                        'quantity'        => $qtyAfter - $qtyBefore,
                         'quantity_before' => $qtyBefore,
                         'quantity_after'  => $qtyAfter,
                         'reference_type'  => 'order',
@@ -186,32 +213,27 @@ class CheckoutController extends Controller
                 'status'    => 'pending',
             ]);
 
+            $lockedCart->items()->whereIn('id', $items->modelKeys())->delete();
             DB::commit();
+        } catch (ValidationException $e) {
+            DB::rollBack();
 
-            // Clear user cart
-            $this->cartService->clear();
-
-            // Route based on payment provider
-            if ($validated['payment_method'] === 'bank_transfer') {
-                return redirect()->route('checkout.success', ['orderNumber' => $order->order_number])
-                    ->with('info', 'Please complete payment using the bank transfer details below.');
-            }
-
-            if ($validated['payment_method'] === 'paystack') {
-                return $this->initializePaystack($order, $payment);
-            }
-
-            if ($validated['payment_method'] === 'flutterwave') {
-                return $this->initializeFlutterwave($order, $payment);
-            }
-
-            return redirect()->route('checkout.success', ['orderNumber' => $order->order_number]);
-
+            return redirect()->route('cart.index')->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             DB::rollBack();
-            Log::error('Checkout processing error: ' . $e->getMessage());
-            return back()->with('error', 'An error occurred while creating your order: ' . $e->getMessage());
+            report($e);
+
+            return back()->withInput()->with('error', 'We could not create your order. Please try again.');
         }
+
+        CustomerRecordAccess::rememberGuest($request, $order);
+
+        return match ($payment->provider) {
+            'paystack' => $this->initializePaystack($order, $payment),
+            'flutterwave' => $this->initializeFlutterwave($order, $payment),
+            default => redirect()->route('checkout.success', ['orderNumber' => $order->order_number])
+                ->with('info', 'Please complete payment using the bank transfer details below.'),
+        };
     }
 
     /**
@@ -227,10 +249,11 @@ class CheckoutController extends Controller
         }
 
         try {
-            $response = Http::withToken($secretKey)
+            $response = Http::withToken($secretKey)->timeout(12)
                 ->post('https://api.paystack.co/transaction/initialize', [
                     'email'        => $order->guest_email,
-                    'amount'       => (int) ($order->total * 100), // In kobo
+                    'amount'       => (int) round($payment->amount * 100),
+                    'currency'     => $payment->currency,
                     'reference'    => $payment->reference,
                     'callback_url' => route('checkout.callback.paystack', ['reference' => $payment->reference]),
                     'metadata'     => [
@@ -247,7 +270,7 @@ class CheckoutController extends Controller
         }
 
         return redirect()->route('checkout.success', ['orderNumber' => $order->order_number])
-            ->with('warning', 'Payment gateway could not be reached. Order saved, please proceed with bank transfer or retry.');
+            ->with('warning', 'The payment gateway could not be reached. Your order was saved. Contact us to arrange payment.');
     }
 
     /**
@@ -262,7 +285,7 @@ class CheckoutController extends Controller
         }
 
         try {
-            $response = Http::withToken($secretKey)
+            $response = Http::withToken($secretKey)->timeout(12)
                 ->post('https://api.flutterwave.com/v3/payments', [
                     'tx_ref'          => $payment->reference,
                     'amount'          => $order->total,
@@ -296,30 +319,21 @@ class CheckoutController extends Controller
     public function paystackCallback(Request $request): RedirectResponse
     {
         $reference = $request->query('reference');
-        $payment = Payment::where('reference', $reference)->with('order')->firstOrFail();
+        abort_unless(is_string($reference) && preg_match('/\A[A-Za-z0-9.=-]{1,100}\z/', $reference), 404);
+        $payment = Payment::where('provider', 'paystack')->where('reference', $reference)->with('order')->firstOrFail();
 
-        $secretKey = config('paystack.secret_key');
-        if ($secretKey && $secretKey !== 'YOUR_PAYSTACK_SECRET_KEY') {
-            $verify = Http::withToken($secretKey)
-                ->get("https://api.paystack.co/transaction/verify/{$reference}");
-
-            if ($verify->successful() && $verify->json('data.status') === 'success') {
-                $payment->update([
-                    'status'            => 'successful',
-                    'provider_response' => $verify->json(),
-                    'verified_at'       => now(),
-                ]);
-                $payment->order->update([
-                    'status'         => Order::STATUS_CONFIRMED,
-                    'payment_status' => Order::PAYMENT_PAID,
-                ]);
-                return redirect()->route('checkout.success', ['orderNumber' => $payment->order->order_number])
-                    ->with('success', 'Payment verified successfully! Thank you for your order.');
+        if (!$payment->isSuccessful() && ($secret = config('paystack.secret_key'))) {
+            $verify = $this->verifyAtGateway($secret, 'https://api.paystack.co/transaction/verify/'.rawurlencode($reference));
+            if (($verify['status'] ?? null) === 'success'
+                && ($verify['reference'] ?? null) === $payment->reference
+                && ($verify['currency'] ?? null) === $payment->currency
+                && is_numeric($verify['amount'] ?? null)
+                && (float) $verify['amount'] === round($payment->amount * 100)) {
+                $this->markVerified($payment, $verify);
             }
         }
 
-        return redirect()->route('checkout.success', ['orderNumber' => $payment->order->order_number])
-            ->with('info', 'Payment status is pending verification.');
+        return $this->paymentReturn($request, $payment);
     }
 
     /**
@@ -327,35 +341,99 @@ class CheckoutController extends Controller
      */
     public function flutterwaveCallback(Request $request): RedirectResponse
     {
-        $status = $request->query('status');
         $txRef = $request->query('tx_ref');
+        abort_unless(is_string($txRef) && preg_match('/\A[A-Za-z0-9.=-]{1,100}\z/', $txRef), 404);
+        $payment = Payment::where('provider', 'flutterwave')->where('reference', $txRef)->with('order')->firstOrFail();
+        $transactionId = $request->query('transaction_id');
 
-        $payment = Payment::where('reference', $txRef)->with('order')->firstOrFail();
-
-        if ($status === 'successful' || $status === 'completed') {
-            $payment->update([
-                'status'      => 'successful',
-                'verified_at' => now(),
-            ]);
-            $payment->order->update([
-                'status'         => Order::STATUS_CONFIRMED,
-                'payment_status' => Order::PAYMENT_PAID,
-            ]);
-            return redirect()->route('checkout.success', ['orderNumber' => $payment->order->order_number])
-                ->with('success', 'Payment verified successfully!');
+        if (!$payment->isSuccessful() && ($secret = config('flutterwave.secret_key'))
+            && is_string($transactionId) && ctype_digit($transactionId) && strlen($transactionId) <= 20) {
+            $verify = $this->verifyAtGateway($secret, "https://api.flutterwave.com/v3/transactions/{$transactionId}/verify");
+            if (($verify['status'] ?? null) === 'successful'
+                && ($verify['tx_ref'] ?? null) === $payment->reference
+                && ($verify['currency'] ?? null) === $payment->currency
+                && is_numeric($verify['amount'] ?? null)
+                && (float) $verify['amount'] === (float) $payment->amount) {
+                $this->markVerified($payment, $verify);
+            }
         }
 
-        return redirect()->route('checkout.success', ['orderNumber' => $payment->order->order_number]);
+        return $this->paymentReturn($request, $payment);
+    }
+
+    private function verifyAtGateway(string $secret, string $url): array
+    {
+        try {
+            $response = Http::withToken($secret)->acceptJson()->timeout(12)->get($url);
+        } catch (ConnectionException $e) {
+            report($e);
+
+            return [];
+        }
+
+        $data = $response->json('data');
+
+        return $response->successful() && is_array($data) ? $data : [];
+    }
+
+    private function paymentMethods(): array
+    {
+        $available = [];
+        foreach (['paystack', 'flutterwave'] as $provider) {
+            $key = trim((string) config($provider.'.secret_key'));
+            if (!in_array($key, ['', 'sk_test_', 'FLWSECK_TEST-', 'YOUR_PAYSTACK_SECRET_KEY', 'YOUR_FLUTTERWAVE_SECRET_KEY'], true)) {
+                $available[] = $provider;
+            }
+        }
+
+        return [...$available, 'bank_transfer'];
+    }
+
+    private function markVerified(Payment $payment, array $verification): void
+    {
+        DB::transaction(function () use ($payment, $verification) {
+            $lockedPayment = Payment::lockForUpdate()->findOrFail($payment->id);
+            $order = Order::lockForUpdate()->findOrFail($payment->order_id);
+            if (!in_array($lockedPayment->status, ['pending', 'failed'], true)
+                || !in_array($order->payment_status, [Order::PAYMENT_PENDING, Order::PAYMENT_FAILED], true)) {
+                return;
+            }
+
+            $lockedPayment->update([
+                'status' => 'successful',
+                'provider_response' => array_intersect_key($verification, array_flip(['id', 'reference', 'tx_ref', 'status', 'amount', 'currency'])),
+                'verified_at' => now(),
+            ]);
+            $order->update([
+                'status' => $order->status === Order::STATUS_PENDING ? Order::STATUS_CONFIRMED : $order->status,
+                'payment_status' => Order::PAYMENT_PAID,
+            ]);
+        });
+    }
+
+    private function paymentReturn(Request $request, Payment $payment): RedirectResponse
+    {
+        $order = $payment->order;
+        if (!$order || !CustomerRecordAccess::canView($request, $order)) {
+            return redirect()->route('orders.track');
+        }
+
+        $payment->refresh();
+
+        return redirect()->route('checkout.success', ['orderNumber' => $order->order_number])
+            ->with($payment->isSuccessful() ? 'success' : 'info',
+                $payment->isSuccessful() ? 'Payment verified successfully.' : 'Payment status is pending verification.');
     }
 
     /**
      * Order success page.
      */
-    public function success(string $orderNumber): View
+    public function success(Request $request, string $orderNumber): View
     {
         $order = Order::where('order_number', $orderNumber)
             ->with(['items.product', 'shippingMethod', 'payments'])
             ->firstOrFail();
+        abort_unless(CustomerRecordAccess::canView($request, $order), 404);
 
         return view('checkout.success', compact('order'));
     }
@@ -366,15 +444,26 @@ class CheckoutController extends Controller
     public function track(Request $request): View
     {
         $order = null;
-        if ($orderNumber = $request->input('order_number')) {
-            $email = $request->input('email');
-            $order = Order::where('order_number', trim($orderNumber))
-                ->when($email, fn($q) => $q->where('guest_email', trim($email)))
+        $orderNumber = $email = null;
+        $canDownload = false;
+        if ($request->isMethod('POST')) {
+            $credentials = $request->validate([
+                'order_number' => ['required', 'string', 'max:64'],
+                'email' => ['required', 'email', 'max:255'],
+            ]);
+            $orderNumber = $credentials['order_number'];
+            $email = $credentials['email'];
+            $order = Order::where('order_number', $orderNumber)
+                ->whereRaw('LOWER(guest_email) = ?', [strtolower($email)])
                 ->with(['items.product', 'shippingMethod'])
                 ->first();
+            if ($order) {
+                CustomerRecordAccess::rememberGuest($request, $order);
+                $canDownload = CustomerRecordAccess::canView($request, $order);
+            }
         }
 
-        return view('orders.track', compact('order'));
+        return view('orders.track', compact('order', 'orderNumber', 'email', 'canDownload'));
     }
 }
 

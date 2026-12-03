@@ -6,13 +6,22 @@ use App\Filament\Resources\BrandResource\Pages;
 use App\Models\Brand;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
 
-class BrandResource extends Resource
+class BrandResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'view_brands',
+        'view' => 'view_brands',
+        'create' => 'create_brands',
+        'update' => 'edit_brands',
+        'delete' => 'delete_brands',
+        'deleteAny' => 'delete_brands',
+    ];
+
     protected static ?string $model = Brand::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-shield-check';
