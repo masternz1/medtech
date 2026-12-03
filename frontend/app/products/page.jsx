@@ -41,7 +41,7 @@ export default async function CatalogPage({ searchParams }) {
                     <p className="results-count">
                         {data.firstItem ? `Showing ${data.firstItem} to ${data.lastItem} of ${data.total} items` : 'No items found'}
                     </p>
-                    {data.products.length ? <ProductCards products={data.products} actions /> : (
+                    {data.products.length ? <ProductCards products={data.products} /> : (
                         <div className="panel px-4 py-10 text-center">
                             <h2 className="font-bold">Nothing matches those filters</h2>
                             <p className="mt-2 text-slate-600">Try removing a filter or searching by part number.</p>

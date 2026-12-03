@@ -27,17 +27,18 @@ export function CategoryCards({ categories }) {
     );
 }
 
-export function ProductCards({ products, actions = false }) {
+export function ProductCards({ products }) {
     return (
         <div className="product-grid">
             {products.map((product) => {
                 const href = `/products/${encodeURIComponent(product.slug)}`;
                 const fallback = equipmentArt(product.category?.slug, product.name);
+                const image = assetUrl(product.image, fallback);
                 return (
                     <article key={product.id} className="product-card">
                         <Link href={href} className="group block" aria-label={product.name} prefetch={false}>
                             <div className="product-image">
-                                <img src={assetUrl(product.image, fallback)} alt="" loading="lazy" />
+                                <img src={image} alt="" loading="lazy" />
                                 {product.is_new && <span className="new-label">New</span>}
                             </div>
                         </Link>
@@ -45,13 +46,11 @@ export function ProductCards({ products, actions = false }) {
                             {product.brand && <p className="product-brand">{product.brand.name}</p>}
                             <h3 className="product-name"><Link href={href} prefetch={false}>{product.name}</Link></h3>
                             <p className="product-price">{product.quoteOnly ? 'Price on request' : product.priceLabel}{' '}<ComparePrice product={product} /></p>
-                            {actions && (
-                                <div className="mt-auto pt-4">
-                                    {product.quoteOnly
-                                        ? <a href={quoteUrl(product)} className="btn-outline w-full !px-2">Request quote</a>
-                                        : <AddToCart productId={product.id} />}
-                                </div>
-                            )}
+                            <div className="mt-auto pt-4">
+                                {product.quoteOnly || product.maximum < product.minimum
+                                    ? <a href={quoteUrl(product)} className="btn-outline w-full !px-2">Request quote</a>
+                                    : <AddToCart productId={product.id} name={product.name} image={image} minimum={product.minimum} maximum={product.maximum} />}
+                            </div>
                         </div>
                     </article>
                 );

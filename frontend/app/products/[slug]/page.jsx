@@ -54,8 +54,10 @@ export default async function ProductPage({ params }) {
                         </div>
                         {product.short_description && <p className="mt-4 text-slate-700">{product.short_description}</p>}
                         <div className="purchase-actions">
-                            {!product.quoteOnly && <AddToCart productId={product.id} maximum={product.availableStock} />}
-                            <a href={quoteUrl(product)} className={product.quoteOnly ? 'btn-primary' : 'btn-outline'}>Request a quote</a>
+                            {!product.quoteOnly && product.maximum >= product.minimum && (
+                                <AddToCart productId={product.id} name={product.name} image={url} minimum={product.minimum} maximum={product.maximum} showQuantity />
+                            )}
+                            <a href={quoteUrl(product)} className={product.quoteOnly || product.maximum < product.minimum ? 'btn-primary' : 'btn-outline'}>Request a quote</a>
                         </div>
                         <dl className="mt-5 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                             <div>

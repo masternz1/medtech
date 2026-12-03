@@ -1,7 +1,12 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-DbplN4XC.css",
+    "file": "assets/app-Dhh_twRm.css",
     "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/css/storefront.css": {
+    "file": "assets/storefront-r8st2oBw.css",
+    "src": "resources/css/storefront.css",
     "isEntry": true
   },
   "resources/js/app.js": {

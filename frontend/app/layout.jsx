@@ -1,7 +1,7 @@
 import '../../resources/css/app.css';
-import './storefront.css';
+import '../../resources/css/storefront.css';
 import { storefront } from './storefront';
-import { AccountLinks } from './session';
+import { AccountLinks, CartFeedback } from './session';
 import { SiteNav, Footer } from './site';
 
 export const metadata = {
@@ -31,6 +31,7 @@ export default async function RootLayout({ children }) {
                 <SiteNav company={company} categories={categories} account={<AccountLinks />} />
                 <main id="main-content" tabIndex={-1} className="flex-1">{children}</main>
                 <Footer company={company} categories={categories} />
+                <CartFeedback />
             </body>
         </html>
     );

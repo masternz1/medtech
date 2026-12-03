@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './icons';
 
 let pendingSession;
+let cartRequests = Promise.resolve();
+const cartEvent = 'storefront:cart';
+const countLabel = (count) => `${count} ${count === 1 ? 'item' : 'items'}`;
 
 function readSession() {
     if (!pendingSession) {
@@ -23,24 +26,31 @@ function readSession() {
 export function AccountLinks() {
     const [session, setSession] = useState(null);
     const [count, setCount] = useState(0);
+    const [pulse, setPulse] = useState(0);
 
     useEffect(() => {
         let active = true;
+        let cartVersion = 0;
         function refresh() {
+            const version = cartVersion;
             readSession().then((data) => {
                 if (active) {
                     setSession(data);
-                    setCount(data.cartCount);
+                    if (version === cartVersion) setCount(data.cartCount);
                 }
             }).catch(() => {});
         }
-        const update = (event) => setCount(event.detail);
+        const update = ({ detail }) => {
+            cartVersion++;
+            setCount(detail.count);
+            setPulse(cartVersion);
+        };
         refresh();
-        window.addEventListener('storefront:cart', update);
+        window.addEventListener(cartEvent, update);
         window.addEventListener('pageshow', refresh);
         return () => {
             active = false;
-            window.removeEventListener('storefront:cart', update);
+            window.removeEventListener(cartEvent, update);
             window.removeEventListener('pageshow', refresh);
         };
     }, []);
@@ -48,7 +58,12 @@ export function AccountLinks() {
     return (
         <div className="account-links">
             {session?.user ? (
-                <details className="relative">
+                <details className="relative" name="store-header" onKeyDown={(event) => {
+                    if (event.key === 'Escape' && event.currentTarget.open) {
+                        event.currentTarget.open = false;
+                        event.currentTarget.querySelector('summary').focus();
+                    }
+                }}>
                     <summary className="header-icon" aria-label={`Account for ${session.user.name}`}><Icon name="user" /></summary>
                     <div className="account-popover">
                         <a className="block hover:underline" href="/dashboard">Dashboard</a>
@@ -63,41 +78,115 @@ export function AccountLinks() {
                     </div>
                 </details>
             ) : <a className="header-icon" href="/login" aria-label="Sign in"><Icon name="user" /></a>}
-            <a className="header-icon" href="/cart" aria-label={count > 0 ? `Cart, ${count} items` : 'Cart'}>
+            <a className="header-icon" href="/cart" aria-label={count > 0 ? `Cart, ${countLabel(count)}` : 'Cart'}>
                 <Icon name="cart" />
-                {count > 0 && <span className="cart-count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+                {count > 0 && <span key={pulse} className={pulse ? 'cart-count cart-count-pop' : 'cart-count'} aria-hidden="true">{count > 99 ? '99+' : count}</span>}
             </a>
         </div>
     );
 }
 
-export function AddToCart({ productId, maximum }) {
+async function submitCart(body) {
+    const { token } = await readSession();
+    return fetch('/cart/add', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token },
+        body,
+    });
+}
+
+export function CartFeedback() {
+    const [item, setItem] = useState(null);
+    const [paused, setPaused] = useState(false);
+
+    useEffect(() => {
+        const update = ({ detail }) => setItem(detail);
+        window.addEventListener(cartEvent, update);
+        return () => window.removeEventListener(cartEvent, update);
+    }, []);
+
+    useEffect(() => {
+        if (!item || paused) return;
+        const timer = setTimeout(() => setItem(null), 8000);
+        return () => clearTimeout(timer);
+    }, [item, paused]);
+
+    return (
+        <>
+            <div role="status" className="sr-only">
+                {item && `Added ${item.quantity} × ${item.name}. ${countLabel(item.count)} in your cart.`}
+            </div>
+            {item && (
+                <aside className="cart-feedback" aria-label="Cart confirmation"
+                    onMouseEnter={() => setPaused(true)} onMouseLeave={(event) => setPaused(event.currentTarget.contains(document.activeElement))}
+                    onFocus={() => setPaused(true)} onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(event.currentTarget.matches(':hover'));
+                    }}>
+                    <div className="cart-feedback-heading">
+                        <span className="cart-feedback-check"><Icon name="check" /></span>
+                        <strong>Added to your cart</strong>
+                        <button type="button" aria-label="Dismiss cart confirmation" onClick={() => { setItem(null); setPaused(false); }}><Icon name="close" /></button>
+                    </div>
+                    <div className="cart-feedback-product">
+                        <img src={item.image} alt="" width="48" height="48" />
+                        <div><strong>{item.name}</strong><span>Quantity added: {item.quantity}</span></div>
+                    </div>
+                    <div className="cart-feedback-actions">
+                        <span>{countLabel(item.count)} in cart</span>
+                        <a href="/cart" className="btn-primary">View cart <Icon name="arrow" /></a>
+                    </div>
+                </aside>
+            )}
+        </>
+    );
+}
+
+export function AddToCart({ productId, name, image, minimum, maximum, showQuantity = false }) {
     const id = useId();
+    const submitting = useRef(false);
+    const [ready, setReady] = useState(false);
     const [pending, setPending] = useState(false);
     const [message, setMessage] = useState('');
+    const [added, setAdded] = useState(false);
+
+    useEffect(() => setReady(true), []);
+    useEffect(() => {
+        if (!added) return;
+        const timer = setTimeout(() => setAdded(false), 1800);
+        return () => clearTimeout(timer);
+    }, [added]);
 
     async function add(event) {
         event.preventDefault();
-        const body = new FormData(event.currentTarget);
+        if (submitting.current) return;
+        submitting.current = true;
+        const body = new URLSearchParams(new FormData(event.currentTarget));
         body.set('product_id', productId);
         setPending(true);
         setMessage('');
+        setAdded(false);
 
         try {
-            const { token } = await readSession();
-            const response = await fetch('/cart/add', {
-                method: 'POST',
-                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token },
-                body,
+            const request = cartRequests.then(async () => {
+                let response = await submitCart(body);
+                // A 419 is sent before the cart changes, so refreshing the session and retrying is safe.
+                if (response.status === 419) response = await submitCart(body);
+                const result = await response.json();
+                if (!response.ok) {
+                    setMessage([419, 422].includes(response.status) ? result.message : 'Could not add this item. Please try again.');
+                    return;
+                }
+                setAdded(true);
+                window.dispatchEvent(new CustomEvent(cartEvent, {
+                    detail: { count: result.cart_count, name, image, quantity: Number(body.get('quantity')) },
+                }));
             });
-            const result = await response.json();
-            setMessage(response.ok || response.status === 422 ? result.message : 'Could not add this item. Please try again.');
-            if (response.ok) {
-                window.dispatchEvent(new CustomEvent('storefront:cart', { detail: result.cart_count }));
-            }
+            cartRequests = request.catch(() => {});
+            await request;
         } catch {
             setMessage('Could not add this item. Please try again.');
         } finally {
+            submitting.current = false;
             setPending(false);
         }
     }
@@ -105,17 +194,19 @@ export function AddToCart({ productId, maximum }) {
     return (
         <form onSubmit={add} className="flex-1">
             <div className="flex gap-3">
-                {maximum !== undefined && (
+                {showQuantity ? (
                     <>
                         <label htmlFor={id} className="sr-only">Quantity</label>
-                        <input type="number" id={id} name="quantity" defaultValue="1" min="1" max={Math.min(500, Math.max(1, maximum))} required className="field !w-20 text-center" />
+                        <input type="number" id={id} name="quantity" defaultValue={minimum} min={minimum} max={maximum} required className="field !w-20 text-center" />
                     </>
-                )}
-                <button disabled={pending} className="btn-primary flex-1 !px-3 !py-2 disabled:opacity-70">
-                    {pending ? 'Adding…' : 'Add to cart'}
+                ) : <input type="hidden" name="quantity" value={minimum} />}
+                <button type="submit" disabled={!ready || pending} aria-busy={pending} data-added={added || undefined}
+                    className="btn-primary add-cart-button flex-1 !px-3 !py-2">
+                    <Icon name={pending ? 'spinner' : added ? 'check' : 'cart'} />
+                    <span>{pending ? 'Adding…' : added ? 'Added' : minimum > 1 && !showQuantity ? `Add ${minimum} to cart` : 'Add to cart'}</span>
                 </button>
             </div>
-            {message && <p role="status" className="mt-2 text-sm text-slate-700">{message}</p>}
+            {message && <p role="alert" className="add-cart-error">{message}</p>}
         </form>
     );
 }

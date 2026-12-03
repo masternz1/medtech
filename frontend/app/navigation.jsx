@@ -13,11 +13,25 @@ const links = [
 export function Navigation({ mobile = false }) {
     const pathname = usePathname();
     const menu = useRef(null);
+    const previousPath = useRef(pathname);
     const close = () => { if (menu.current) menu.current.open = false; };
 
     useEffect(() => {
-        if (menu.current) menu.current.open = false;
+        if (previousPath.current !== pathname && menu.current) menu.current.open = false;
+        previousPath.current = pathname;
     }, [pathname]);
+    useEffect(() => {
+        if (!mobile) return;
+
+        function dismissOutside(event) {
+            if (menu.current?.open && !menu.current.contains(event.target)) {
+                menu.current.open = false;
+            }
+        }
+
+        document.addEventListener('pointerdown', dismissOutside);
+        return () => document.removeEventListener('pointerdown', dismissOutside);
+    }, [mobile]);
 
     const content = (
         <nav aria-label={mobile ? 'Mobile navigation' : 'Main navigation'} className="navigation-links">
@@ -35,7 +49,7 @@ export function Navigation({ mobile = false }) {
 
     if (!mobile) return <div className="navigation-desktop">{content}</div>;
     return (
-        <details className="navigation-mobile" ref={menu} onKeyDown={(event) => {
+        <details className="navigation-mobile" name="store-header" ref={menu} suppressHydrationWarning onKeyDown={(event) => {
             if (event.key === 'Escape' && menu.current.open) {
                 close();
                 menu.current.querySelector('summary').focus();

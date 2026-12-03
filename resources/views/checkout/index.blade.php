@@ -11,7 +11,7 @@
         </div>
     </div>
 
-    <div class="shell py-14 sm:py-20"
+    <div class="shell section-padding"
          x-data="{
             shippingMethods: {{ json_encode($shippingMethods) }},
             selectedMethodId: '{{ $defaultShipping?->id }}',
@@ -46,9 +46,9 @@
                     @endforeach
                 </ul>
             @endif
-            <div class="grid items-start gap-12 lg:grid-cols-12">
+            <div class="grid items-start gap-7 lg:grid-cols-12 lg:gap-12">
 
-                <div class="space-y-16 lg:col-span-7">
+                <div class="min-w-0 space-y-8 lg:col-span-7 lg:space-y-14">
 
                     <section>
                         <h2 class="sec-title mb-8">1. Your details</h2>
@@ -161,7 +161,7 @@
                     </section>
                 </div>
 
-                <aside class="border border-slate-200 p-6 lg:sticky lg:top-40 lg:col-span-5">
+                <aside class="panel min-w-0 p-4 sm:p-6 lg:sticky lg:top-40 lg:col-span-5">
                     <h2 class="font-display text-base font-bold text-ink">Your order</h2>
                     <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200 text-sm">
                         @foreach($cart->items as $item)

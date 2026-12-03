@@ -16,11 +16,11 @@ export default async function AboutPage() {
     return (
         <>
             <PageHeading title="Dealers in all types of medical equipment" />
-            <div className="shell grid gap-12 py-16 lg:grid-cols-2">
+            <div className="shell section-padding grid gap-7 lg:grid-cols-2 lg:gap-12">
                 <div className="space-y-4 text-slate-700">
                     <p>{text ?? 'MedTech Distributions Ltd is a Lagos-based dealer in medical equipment for hospitals, clinics and diagnostic centres.'}</p>
                     <p>Tell us what your facility needs and we will quote it, deliver it and help with installation.</p>
-                    <div className="flex flex-wrap gap-3 pt-2">
+                    <div className="mobile-stack pt-2">
                         <a href="/quotations/request" className="btn-primary">Request a quote</a>
                         <a href="/contact" className="btn-quiet">Contact us</a>
                     </div>
@@ -32,11 +32,11 @@ export default async function AboutPage() {
                     </ul>
                 </div>
             </div>
-            <section className="shell py-12">
+            <section className="shell section-padding">
                 <h2 className="sec-title mb-6">Who we supply</h2>
-                <div className="grid gap-8 md:grid-cols-3">
+                <div className="content-cards">
                     {customers.map(([name, description]) => (
-                        <div key={name} className="border-t-2 border-brand-600 pt-3">
+                        <div key={name} className="panel content-card">
                             <h3 className="font-bold">{name}</h3>
                             <p className="mt-1 text-sm text-slate-600">{description}</p>
                         </div>

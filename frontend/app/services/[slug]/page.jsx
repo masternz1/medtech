@@ -26,14 +26,14 @@ export default async function ServicePage({ params }) {
     return (
         <>
             <PageHeading title={service.title} parent={{ name: 'Services', href: '/services' }} />
-            <div className="shell grid gap-12 py-12 lg:grid-cols-[2fr_1fr]">
-                <div>
+            <div className="shell section-padding grid gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-12">
+                <div className="min-w-0">
                     <p className="max-w-2xl text-slate-700">{service.description}</p>
                     <h2 className="mb-3 mt-8 font-bold">What you get</h2>
                     <ul className="list-disc space-y-2 pl-5 text-slate-700">
                         {details.map((detail) => <li key={detail}>{detail}</li>)}
                     </ul>
-                    <a href={contact} className="btn-primary mt-8">Book a visit</a>
+                    <a href={contact} className="btn-primary mt-6 max-sm:w-full">Book a visit</a>
                 </div>
                 <aside>
                     {otherServices.length > 0 && (

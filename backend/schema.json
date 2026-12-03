@@ -1,0 +1,538 @@
+{
+    "users": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"email","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"email_verified_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"password","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"is_staff","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"remember_token","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"deleted_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": [{"name":"users_email_unique","unique":true,"columns":["email"]}]
+    },
+    "permissions": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"guard_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": [{"name":"permissions_name_guard_name_unique","unique":true,"columns":["name","guard_name"]}]
+    },
+    "roles": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"guard_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": [{"name":"roles_name_guard_name_unique","unique":true,"columns":["name","guard_name"]}]
+    },
+    "model_has_permissions": {
+        "columns": [
+            {"name":"permission_id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"model_type","type":"varchar","required":1,"def":null,"pk":3},
+            {"name":"model_id","type":"INTEGER","required":1,"def":null,"pk":2}
+        ],
+        "refs": [{"field":"permission_id","target":"permissions","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"model_has_permissions_model_id_model_type_index","unique":false,"columns":["model_id","model_type"]}]
+    },
+    "model_has_roles": {
+        "columns": [
+            {"name":"role_id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"model_type","type":"varchar","required":1,"def":null,"pk":3},
+            {"name":"model_id","type":"INTEGER","required":1,"def":null,"pk":2}
+        ],
+        "refs": [{"field":"role_id","target":"roles","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"model_has_roles_model_id_model_type_index","unique":false,"columns":["model_id","model_type"]}]
+    },
+    "role_has_permissions": {
+        "columns": [
+            {"name":"permission_id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"role_id","type":"INTEGER","required":1,"def":null,"pk":2}
+        ],
+        "refs": [{"field":"role_id","target":"roles","targetField":"id","onDelete":"CASCADE"},{"field":"permission_id","target":"permissions","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "customer_profiles": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"user_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"phone","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"organization_name","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"organization_type","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"country","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"avatar","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"user_id","target":"users","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "addresses": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"user_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"type","type":"varchar","required":1,"def":"'shipping'","pk":0},
+            {"name":"first_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"last_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"company","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"address_line_1","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"address_line_2","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"city","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"state","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"postal_code","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"country","type":"varchar","required":1,"def":"'Nigeria'","pk":0},
+            {"name":"phone","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"is_default","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"user_id","target":"users","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "categories": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"parent_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"slug","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"image","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"icon","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"meta_title","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"meta_description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"parent_id","target":"categories","targetField":"id","onDelete":"SET NULL"}],
+        "indexes": [{"name":"categories_slug_unique","unique":true,"columns":["slug"]},{"name":"categories_is_active_index","unique":false,"columns":["is_active"]},{"name":"categories_parent_id_index","unique":false,"columns":["parent_id"]},{"name":"categories_slug_index","unique":false,"columns":["slug"]}]
+    },
+    "brands": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"slug","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"logo","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"website","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"is_featured","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": [{"name":"brands_slug_unique","unique":true,"columns":["slug"]},{"name":"brands_is_active_index","unique":false,"columns":["is_active"]},{"name":"brands_slug_index","unique":false,"columns":["slug"]}]
+    },
+    "products": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"category_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"brand_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"slug","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"sku","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"model_number","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"short_description","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"description","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"features","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"price","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"compare_price","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"pricing_type","type":"varchar","required":1,"def":"'fixed'","pk":0},
+            {"name":"minimum_order_quantity","type":"INTEGER","required":1,"def":"'1'","pk":0},
+            {"name":"warranty_info","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"weight","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"status","type":"varchar","required":1,"def":"'draft'","pk":0},
+            {"name":"is_featured","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"is_new","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"meta_title","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"meta_description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"views_count","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"deleted_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"brand_id","target":"brands","targetField":"id","onDelete":"SET NULL"},{"field":"category_id","target":"categories","targetField":"id","onDelete":"RESTRICT"}],
+        "indexes": [{"name":"products_sku_unique","unique":true,"columns":["sku"]},{"name":"products_slug_unique","unique":true,"columns":["slug"]},{"name":"products_brand_id_status_index","unique":false,"columns":["brand_id","status"]},{"name":"products_category_id_status_index","unique":false,"columns":["category_id","status"]},{"name":"products_pricing_type_index","unique":false,"columns":["pricing_type"]},{"name":"products_is_featured_index","unique":false,"columns":["is_featured"]},{"name":"products_status_index","unique":false,"columns":["status"]},{"name":"products_sku_index","unique":false,"columns":["sku"]},{"name":"products_slug_index","unique":false,"columns":["slug"]}]
+    },
+    "product_images": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"product_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"path","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"alt_text","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"is_primary","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"product_images_product_id_sort_order_index","unique":false,"columns":["product_id","sort_order"]}]
+    },
+    "product_specifications": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"product_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"group_name","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"label","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"value","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"product_specifications_product_id_sort_order_index","unique":false,"columns":["product_id","sort_order"]}]
+    },
+    "product_documents": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"product_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"type","type":"varchar","required":1,"def":"'manual'","pk":0},
+            {"name":"path","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"mime_type","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"size","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "inventory": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"product_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"quantity","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"reserved_quantity","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"low_stock_threshold","type":"INTEGER","required":1,"def":"'5'","pk":0},
+            {"name":"allow_backorder","type":"tinyint(1)","required":1,"def":"'0'","pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"inventory_product_id_unique","unique":true,"columns":["product_id"]},{"name":"inventory_quantity_index","unique":false,"columns":["quantity"]}]
+    },
+    "stock_movements": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"product_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"type","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"quantity","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"quantity_before","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"quantity_after","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"reference_type","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"reference_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"notes","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"performed_by","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"performed_by","target":"users","targetField":"id","onDelete":"SET NULL"},{"field":"product_id","target":"products","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"stock_movements_reference_type_reference_id_index","unique":false,"columns":["reference_type","reference_id"]},{"name":"stock_movements_product_id_created_at_index","unique":false,"columns":["product_id","created_at"]}]
+    },
+    "shipping_methods": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"base_cost","type":"numeric","required":1,"def":"'0'","pk":0},
+            {"name":"free_shipping_threshold","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"estimated_days_min","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"estimated_days_max","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": []
+    },
+    "carts": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"user_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"session_id","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"expires_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"user_id","target":"users","targetField":"id","onDelete":"SET NULL"}],
+        "indexes": [{"name":"carts_user_id_index","unique":false,"columns":["user_id"]},{"name":"carts_session_id_index","unique":false,"columns":["session_id"]}]
+    },
+    "cart_items": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"cart_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"product_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"quantity","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"unit_price","type":"numeric","required":1,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"CASCADE"},{"field":"cart_id","target":"carts","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"cart_items_cart_id_product_id_unique","unique":true,"columns":["cart_id","product_id"]}]
+    },
+    "orders": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"user_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"order_number","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"status","type":"varchar","required":1,"def":"'pending'","pk":0},
+            {"name":"payment_status","type":"varchar","required":1,"def":"'pending'","pk":0},
+            {"name":"subtotal","type":"numeric","required":1,"def":null,"pk":0},
+            {"name":"shipping_cost","type":"numeric","required":1,"def":"'0'","pk":0},
+            {"name":"tax_amount","type":"numeric","required":1,"def":"'0'","pk":0},
+            {"name":"discount_amount","type":"numeric","required":1,"def":"'0'","pk":0},
+            {"name":"total","type":"numeric","required":1,"def":null,"pk":0},
+            {"name":"currency","type":"varchar","required":1,"def":"'NGN'","pk":0},
+            {"name":"shipping_method_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"customer_note","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"admin_note","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"billing_snapshot","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"shipping_snapshot","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"guest_name","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"guest_email","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"guest_phone","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"shipped_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"delivered_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"cancelled_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"deleted_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"shipping_method_id","target":"shipping_methods","targetField":"id","onDelete":"SET NULL"},{"field":"user_id","target":"users","targetField":"id","onDelete":"SET NULL"}],
+        "indexes": [{"name":"orders_order_number_unique","unique":true,"columns":["order_number"]},{"name":"orders_created_at_index","unique":false,"columns":["created_at"]},{"name":"orders_user_id_created_at_index","unique":false,"columns":["user_id","created_at"]},{"name":"orders_payment_status_index","unique":false,"columns":["payment_status"]},{"name":"orders_status_index","unique":false,"columns":["status"]},{"name":"orders_order_number_index","unique":false,"columns":["order_number"]}]
+    },
+    "order_items": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"order_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"product_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"product_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"product_sku","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"quantity","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"unit_price","type":"numeric","required":1,"def":null,"pk":0},
+            {"name":"subtotal","type":"numeric","required":1,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"SET NULL"},{"field":"order_id","target":"orders","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "payments": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"order_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"provider","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"reference","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"amount","type":"numeric","required":1,"def":null,"pk":0},
+            {"name":"currency","type":"varchar","required":1,"def":"'NGN'","pk":0},
+            {"name":"status","type":"varchar","required":1,"def":"'initiated'","pk":0},
+            {"name":"provider_response","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"verified_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"order_id","target":"orders","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": [{"name":"payments_reference_unique","unique":true,"columns":["reference"]},{"name":"payments_order_id_status_index","unique":false,"columns":["order_id","status"]},{"name":"payments_status_index","unique":false,"columns":["status"]},{"name":"payments_reference_index","unique":false,"columns":["reference"]}]
+    },
+    "quotations": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"user_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"quotation_number","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"status","type":"varchar","required":1,"def":"'submitted'","pk":0},
+            {"name":"organization_name","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"contact_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"contact_email","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"contact_phone","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"country","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"requirements","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"admin_notes","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"terms","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"subtotal","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"valid_until","type":"date","required":0,"def":null,"pk":0},
+            {"name":"order_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"pdf_path","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"submitted_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"quoted_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"accepted_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"deleted_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"order_id","target":"orders","targetField":"id","onDelete":"SET NULL"},{"field":"user_id","target":"users","targetField":"id","onDelete":"SET NULL"}],
+        "indexes": [{"name":"quotations_quotation_number_unique","unique":true,"columns":["quotation_number"]},{"name":"quotations_user_id_created_at_index","unique":false,"columns":["user_id","created_at"]},{"name":"quotations_status_index","unique":false,"columns":["status"]},{"name":"quotations_quotation_number_index","unique":false,"columns":["quotation_number"]}]
+    },
+    "quotation_items": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"quotation_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"product_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"product_name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"quantity","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"unit_price","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"subtotal","type":"numeric","required":0,"def":null,"pk":0},
+            {"name":"notes","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"SET NULL"},{"field":"quotation_id","target":"quotations","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "quotation_documents": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"quotation_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"path","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"uploaded_by","type":"varchar","required":1,"def":"'customer'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"quotation_id","target":"quotations","targetField":"id","onDelete":"CASCADE"}],
+        "indexes": []
+    },
+    "banners": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"title","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"subtitle","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"image","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"link_url","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"link_text","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"position","type":"varchar","required":1,"def":"'hero'","pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"starts_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"ends_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": []
+    },
+    "testimonials": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"title","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"organization","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"content","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"rating","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"avatar","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": []
+    },
+    "services": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"title","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"slug","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"description","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"icon","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"image","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": [{"name":"services_slug_unique","unique":true,"columns":["slug"]}]
+    },
+    "faqs": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"question","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"answer","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"category","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"sort_order","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"is_active","type":"tinyint(1)","required":1,"def":"'1'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": []
+    },
+    "settings": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"group","type":"varchar","required":1,"def":"'general'","pk":0},
+            {"name":"key","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"value","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"type","type":"varchar","required":1,"def":"'string'","pk":0},
+            {"name":"label","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [],
+        "indexes": [{"name":"settings_key_unique","unique":true,"columns":["key"]},{"name":"settings_group_index","unique":false,"columns":["group"]}]
+    },
+    "blog_posts": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"author_id","type":"INTEGER","required":1,"def":null,"pk":0},
+            {"name":"title","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"slug","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"excerpt","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"content","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"featured_image","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"category_slug","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"status","type":"varchar","required":1,"def":"'draft'","pk":0},
+            {"name":"meta_title","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"meta_description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"published_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"views_count","type":"INTEGER","required":1,"def":"'0'","pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"deleted_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"author_id","target":"users","targetField":"id","onDelete":"RESTRICT"}],
+        "indexes": [{"name":"blog_posts_slug_unique","unique":true,"columns":["slug"]},{"name":"blog_posts_published_at_index","unique":false,"columns":["published_at"]},{"name":"blog_posts_status_index","unique":false,"columns":["status"]},{"name":"blog_posts_slug_index","unique":false,"columns":["slug"]}]
+    },
+    "enquiries": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"name","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"email","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"phone","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"organization","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"subject","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"message","type":"TEXT","required":1,"def":null,"pk":0},
+            {"name":"product_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"status","type":"varchar","required":1,"def":"'new'","pk":0},
+            {"name":"replied_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"ip_address","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0},
+            {"name":"updated_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"product_id","target":"products","targetField":"id","onDelete":"SET NULL"}],
+        "indexes": [{"name":"enquiries_created_at_index","unique":false,"columns":["created_at"]},{"name":"enquiries_status_index","unique":false,"columns":["status"]}]
+    },
+    "activity_logs": {
+        "columns": [
+            {"name":"id","type":"INTEGER","required":1,"def":null,"pk":1},
+            {"name":"user_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"action","type":"varchar","required":1,"def":null,"pk":0},
+            {"name":"subject_type","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"subject_id","type":"INTEGER","required":0,"def":null,"pk":0},
+            {"name":"description","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"properties","type":"TEXT","required":0,"def":null,"pk":0},
+            {"name":"ip_address","type":"varchar","required":0,"def":null,"pk":0},
+            {"name":"created_at","type":"datetime","required":0,"def":null,"pk":0}
+        ],
+        "refs": [{"field":"user_id","target":"users","targetField":"id","onDelete":"SET NULL"}],
+        "indexes": [{"name":"activity_logs_created_at_index","unique":false,"columns":["created_at"]},{"name":"activity_logs_user_id_created_at_index","unique":false,"columns":["user_id","created_at"]},{"name":"activity_logs_subject_type_subject_id_index","unique":false,"columns":["subject_type","subject_id"]}]
+    }
+}
