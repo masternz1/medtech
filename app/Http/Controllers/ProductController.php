@@ -12,16 +12,17 @@ class ProductController extends Controller
 {
     public function index(Request $request): View
     {
+        $request->query->replace(array_filter($request->query(), 'is_string'));
         $query = Product::active()
             ->with(['category', 'brand', 'primaryImage', 'inventory']);
 
         // Search query
         if ($search = $request->input('q')) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('sku', 'like', "%{$search}%")
-                  ->orWhere('model_number', 'like', "%{$search}%")
-                  ->orWhere('short_description', 'like', "%{$search}%");
+                $q->whereLike('name', "%{$search}%")
+                  ->orWhereLike('sku', "%{$search}%")
+                  ->orWhereLike('model_number', "%{$search}%")
+                  ->orWhereLike('short_description', "%{$search}%");
             });
         }
 
@@ -108,8 +109,12 @@ class ProductController extends Controller
             ])
             ->firstOrFail();
 
-        // Increment view count
-        $product->increment('views_count');
+        // Count the view, but never let a counting problem stop the page from loading.
+        try {
+            $product->increment('views_count');
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         // Group specifications by group_name
         $specificationsByGroup = $product->specifications

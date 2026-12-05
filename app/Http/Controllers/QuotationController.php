@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\QuotationItem;
+use App\Services\CustomerRecordAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,7 +39,7 @@ class QuotationController extends Controller
             'contact_phone'     => ['required', 'string', 'max:50'],
             'country'           => ['required', 'string', 'max:100'],
             'requirements'      => ['nullable', 'string', 'max:5000'],
-            'items'             => ['required', 'array', 'min:1'],
+            'items'             => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id'=> ['nullable', 'exists:products,id'],
             'items.*.product_name' => ['required', 'string', 'max:255'],
             'items.*.quantity'  => ['required', 'integer', 'min:1', 'max:1000'],
@@ -76,15 +77,18 @@ class QuotationController extends Controller
             ]);
         }
 
+        CustomerRecordAccess::rememberGuest($request, $quotation);
+
         return redirect()->route('quotations.success', ['quotationNumber' => $quotationNumber])
             ->with('success', 'Your quotation request has been submitted successfully.');
     }
 
-    public function success(string $quotationNumber): View
+    public function success(Request $request, string $quotationNumber): View
     {
         $quotation = Quotation::where('quotation_number', $quotationNumber)
             ->with(['items.product'])
             ->firstOrFail();
+        abort_unless(CustomerRecordAccess::canView($request, $quotation), 404);
 
         return view('quotations.success', compact('quotation'));
     }

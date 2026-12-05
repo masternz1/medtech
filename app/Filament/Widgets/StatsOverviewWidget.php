@@ -13,6 +13,11 @@ class StatsOverviewWidget extends BaseWidget
 {
     protected static ?int $sort = 1;
 
+    public static function canView(): bool
+    {
+        return auth()->user()?->can('view_reports') ?? false;
+    }
+
     protected function getStats(): array
     {
         $paidRevenue = Order::where('payment_status', 'paid')->sum('total');

@@ -13,9 +13,9 @@
         </div>
     </div>
 
-    <div class="shell grid gap-12 py-10 lg:grid-cols-12">
+    <div class="shell section-padding grid gap-7 lg:grid-cols-12 lg:gap-12">
 
-        <div class="lg:col-span-5">
+        <div class="min-w-0 lg:col-span-5">
             <dl class="divide-y divide-slate-200 border-y border-slate-200 text-[15px]">
                 <div class="py-4">
                     <dt class="font-bold text-ink">Address</dt>
@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        <div class="lg:col-span-7">
+        <div class="min-w-0 lg:col-span-7">
             <h2 class="font-display text-lg font-bold text-ink">Send us a message</h2>
 
             @if($selectedProduct)

@@ -13,7 +13,7 @@
         </div>
     </div>
 
-    <div class="shell max-w-4xl py-14 sm:py-20"
+    <div class="shell section-padding max-w-4xl"
          x-data="{
             items: [
                 @if($selectedProduct)
@@ -72,15 +72,15 @@
             </section>
 
             <section>
-                <div class="mb-4 flex items-center justify-between gap-4">
+                <div class="mobile-stack mb-4 justify-between">
                     <h2 class="sec-title flex-1">2. What you need</h2>
                     <button type="button" @click="addItem()" class="btn-outline !py-1.5">Add another item</button>
                 </div>
 
-                <div class="divide-y divide-slate-200 border-y border-slate-200">
+                <div class="space-y-3">
                     <template x-for="(item, index) in items" :key="index">
-                        <div class="grid gap-3 py-4 md:grid-cols-12">
-                            <div class="md:col-span-4">
+                        <div class="panel grid min-w-0 grid-cols-2 gap-3 p-3 sm:p-4 md:grid-cols-12">
+                            <div class="col-span-2 min-w-0 md:col-span-4">
                                 <label class="label">From our catalogue</label>
                                 <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="onProductSelect(index, $event)" class="field">
                                     <option value="">Not listed / custom</option>
@@ -89,7 +89,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="md:col-span-5">
+                            <div class="col-span-2 min-w-0 md:col-span-5">
                                 <label class="label">Item name or description</label>
                                 <input type="text" :name="'items[' + index + '][product_name]'" x-model="item.product_name" required placeholder="For example: Dräger Evita V800" class="field">
                             </div>
@@ -98,9 +98,9 @@
                                 <input type="number" :name="'items[' + index + '][quantity]'" x-model="item.quantity" min="1" required class="field">
                             </div>
                             <div class="flex items-end md:col-span-1">
-                                <button type="button" @click="removeItem(index)" x-show="items.length > 1" class="py-2 text-sm text-slate-500 hover:text-rose-700 hover:underline">Remove</button>
+                                <button type="button" @click="removeItem(index)" x-show="items.length > 1" class="touch-action text-sm text-slate-600 hover:text-rose-700 hover:underline">Remove</button>
                             </div>
-                            <div class="md:col-span-12">
+                            <div class="col-span-2 md:col-span-12">
                                 <input type="text" :name="'items[' + index + '][notes]'" x-model="item.notes" aria-label="Notes for this item" placeholder="Optional: adult or paediatric sensors, trolley, extended warranty" class="field">
                             </div>
                         </div>
@@ -116,7 +116,7 @@
 
             <div class="flex flex-col items-start gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-sm text-slate-500">A copy of your request and a reference number will be emailed to you.</p>
-                <button type="submit" class="btn-primary !px-8 !py-3">Send request</button>
+                <button type="submit" class="btn-primary w-full !px-8 !py-3 sm:w-auto">Send request</button>
             </div>
         </form>
     </div>
