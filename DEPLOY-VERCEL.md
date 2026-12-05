@@ -1,53 +1,22 @@
-# Deploying to Vercel
+# Deploy the MedTech storefront to Vercel
 
-Vercel runs PHP through the community runtime `vercel-php` (already configured in `vercel.json`).
-Vercel is "serverless", which means three things for this project:
+Vercel builds the Next.js storefront. The Express backend runs on a Node.js host such as Hostinger and serves the catalog API, accounts, cart, checkout, administration, and downloads. Next.js forwards these routes so a shopper stays on the storefront domain.
 
-1. **There is no database on Vercel.** Use a hosted one (Supabase Postgres).
-2. **Files do not persist.** Product photos must live in external storage (Supabase Storage).
-3. **Nothing can run `php artisan` on Vercel.** Run migrations from your own computer.
+## 1. Deploy Express
 
-The built website assets are already in `public/build`, because the PHP runtime does not run npm.
-Run `npm run build:laravel` again and commit `public/build` whenever you change styles for this standalone Laravel deployment.
+Follow the [Hostinger deployment guide](DEPLOY-HOSTINGER.md) or run the same Node.js app on another host. Use a persistent database and confirm that the backend's HTTPS URL returns JSON with "status": "ok" at /up.
 
-## 1. Supabase
+Set PUBLIC_ORIGIN on Express to the public storefront domain shoppers will use. Express uses it to generate verification, reset and payment callback URLs. Keep database credentials, mail settings and payment keys on the Express host.
 
-1. Create a project at supabase.com.
-2. Database: Project Settings > Database > Connection string > **Session pooler**. Note host, user, password.
-3. Storage: create a **public** bucket (for example `media`). Then Storage > S3 Connection > create an access key.
+## 2. Configure the Vercel project
 
-## 2. Create the tables (from your own computer)
+1. Connect the GitHub repository and deploy the branch containing this guide. The older code on main uses the legacy Laravel setup.
+2. Set Root Directory to the repository root. Use the Next.js framework preset. The repository's vercel.json sets the build command to npm run build:vercel and the output directory to frontend/.next. Clear any conflicting legacy overrides in Vercel.
+3. Add MEDTECH_BACKEND_ORIGIN to each environment you deploy, including Preview if needed. Use the Express server's HTTPS origin, such as https://backend.example.com, with no path. Use a separate origin from the Vercel storefront so requests cannot loop back.
+4. Create a new deployment from the updated Git commit. Each deployment URL refers to its own build.
 
-Put the Supabase database details in your local `.env` (DB_CONNECTION=pgsql ... DB_SSLMODE=require).
-Enable `extension=pdo_pgsql` and `extension=pgsql` in `php.ini`, then:
+## 3. Verify the new deployment
 
-    php artisan config:clear
-    php artisan migrate --force
-    php artisan db:seed --force
+Open the new deployment URL. Check that the catalog renders. Add an item to the cart, then open checkout and verify the cart contents remain available on the same hostname.
 
-The seeder creates DEMO accounts (admin@medequippro.com / password). Log in to /admin straight away,
-change that password and delete the demo accounts and demo products.
-
-## 3. Push to GitHub
-
-    git add .
-    git commit -m "Redesign and Vercel setup"
-    git push
-
-`.env` is not committed (it is in `.gitignore`). Keep it that way.
-
-## 4. Vercel
-
-1. vercel.com > Add New > Project > import the GitHub repository.
-2. Framework Preset: **Other**. Leave Build and Output settings empty (vercel.json sets them).
-3. Add every variable from `.env.vercel.example` under Environment Variables.
-4. Deploy. Then set `APP_URL` to your real address and redeploy.
-
-## Good to know
-
-- **Vercel's free Hobby plan is for non-commercial use.** A business shop needs the Pro plan.
-- Product photo uploads in /admin go straight from the browser to Supabase Storage. If an upload fails,
-  run the site on your own computer with the production `.env` and upload from there. The photos and
-  database are shared, so they appear on the live site.
-- Payment webhooks (Paystack, Flutterwave) must point to your live address.
-- Emails use `MAIL_MAILER=log` until you add a real mail service, so customers will not receive emails.
+A runtime error naming /var/task/launcher.launcher means Vercel could not import that deployment's function entry point. A successful new build should use the Next.js preset without the legacy PHP function. If a new deployment still fails, compare the deployed Git commit, framework preset, build logs and runtime logs. [Vercel project configuration](https://vercel.com/docs/project-configuration) · [Function invocation errors](https://vercel.com/docs/errors/function_invocation_failed)

@@ -38,3 +38,4 @@ npm start
 Production requires DATABASE_URL or an explicit SQLITE_PATH on a persistent volume. Configure PUBLIC_ORIGIN, SMTP and payment provider keys before using registration and online payments in production.
 
 See [the Hostinger deployment guide](DEPLOY-HOSTINGER.md) for the single-app GitHub setup. The previous Laravel source remains available for historical reference and database recovery.
+For a Vercel storefront backed by a separately hosted Express app, see [the Vercel deployment guide](DEPLOY-VERCEL.md).

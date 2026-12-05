@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 export { equipmentArt } from '../../resources/js/equipment-art';
 
 export const storefront = cache(async (path) => {
-    const origin = process.env.MEDTECH_INTERNAL_ORIGIN || 'http://127.0.0.1:3000';
+    const origin = process.env.MEDTECH_INTERNAL_ORIGIN || process.env.MEDTECH_BACKEND_ORIGIN?.trim() || 'http://127.0.0.1:3000';
     const url = new URL(`/storefront-data/${path}`, origin);
     const response = await fetch(url, {
         headers: { Accept: 'application/json' },

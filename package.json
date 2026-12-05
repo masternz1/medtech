@@ -7,6 +7,7 @@
     "main": "server.mjs",
     "scripts": {
         "build": "next build frontend --webpack && npm run build:backend-css",
+        "build:vercel": "next build frontend --webpack",
         "build:backend-css": "tailwindcss -i resources/css/app.css -o frontend/.next/express-assets/app.css --minify",
         "dev": "npm run build:backend-css && node server.mjs --dev",
         "start": "node server.mjs",
