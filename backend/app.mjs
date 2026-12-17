@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { accounts, HttpError } from './accounts.mjs';
 import { admin } from './admin.mjs';
-import { catalog } from './catalog.mjs';
+import { catalogReader } from './catalog.mjs';
 import { cartCount, commerce, mergeCart } from './commerce.mjs';
 import { sessions } from './sessions.mjs';
 import { link, notice, page, panel, html } from './views.mjs';
@@ -44,9 +44,12 @@ export function makeApp(db, nextHandler = (_req, res) => res.sendStatus(404)) {
         res.json({ status: 'ok' });
     });
 
-    const dataRouter = express.Router();
-    catalog(db, dataRouter);
-    app.use('/storefront-data', dataRouter);
+    const readCatalog = catalogReader(db);
+    app.get('/storefront-data/{*path}', async (req, res) => {
+        const url = new URL(req.url.slice('/storefront-data'.length), 'http://medtech.local');
+        const data = await readCatalog(url);
+        return data === null ? res.sendStatus(404) : res.json(data);
+    });
 
     const protectedPaths = [
         '/storefront-session', '/cart', '/checkout', '/orders', '/quotations', '/contact',

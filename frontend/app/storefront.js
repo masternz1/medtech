@@ -3,7 +3,14 @@ import { notFound } from 'next/navigation';
 export { equipmentArt } from '../../resources/js/equipment-art';
 
 export const storefront = cache(async (path) => {
-    const origin = process.env.MEDTECH_INTERNAL_ORIGIN || process.env.MEDTECH_BACKEND_ORIGIN?.trim() || 'http://127.0.0.1:3000';
+    const readCatalog = globalThis[Symbol.for('medtech.catalogReader')];
+    if (readCatalog) {
+        const data = await readCatalog(new URL(`/${path}`, 'http://medtech.local'));
+        if (data === null) notFound();
+        return data;
+    }
+    const origin = process.env.MEDTECH_BACKEND_ORIGIN?.trim();
+    if (!origin) throw new Error('Set MEDTECH_BACKEND_ORIGIN when running Next.js separately from Express.');
     const url = new URL(`/storefront-data/${path}`, origin);
     const response = await fetch(url, {
         headers: { Accept: 'application/json' },

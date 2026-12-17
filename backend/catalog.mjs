@@ -1,3 +1,5 @@
+import { parse as parseQuery } from 'node:querystring';
+
 const productFields = [
     'p.*', 'c.name as category_name', 'c.slug as category_slug',
     'b.name as brand_name', 'b.slug as brand_slug',
@@ -86,15 +88,15 @@ function brands(db, order = 'sort_order') {
         .orderBy(order);
 }
 
-export function catalog(db, router) {
-    router.get('/layout', async (_req, res) => {
+function catalogQueries(db) {
+    async function layout() {
         const config = await settings(db);
         const pick = (key, fallback = null) => {
             const value = config[key]?.trim();
             return value && !['MedEquip Pro', 'Your Company Name', '+234 000 000 0000', 'info@medequippro.com', 'info@yourdomain.com', 'Victoria Island, Lagos, Nigeria'].includes(value)
                 ? value : fallback;
         };
-        res.json({
+        return {
             company: {
                 name: pick('company_name', 'MedTech Distributions Ltd'),
                 tagline: pick('company_tagline', 'Dealers in all types of medical equipment'),
@@ -103,26 +105,26 @@ export function catalog(db, router) {
             },
             categories: (await categories(db, { parentsOnly: true })).slice(0, 10)
                 .map(({ name, slug }) => ({ name, slug })),
-        });
-    });
+        };
+    }
 
-    router.get('/home', async (_req, res) => {
+    async function home() {
         const now = new Date();
         const banners = await db('banners').select('id', 'title', 'subtitle', 'image', 'link_url', 'link_text')
             .where({ is_active: true, position: 'hero' })
             .where((q) => q.whereNull('starts_at').orWhere('starts_at', '<=', now))
             .where((q) => q.whereNull('ends_at').orWhere('ends_at', '>=', now)).orderBy('sort_order');
         const rows = await products(db).where('p.is_featured', true).select(productFields).orderBy('p.id').limit(8);
-        res.json({
+        return {
             categories: (await categories(db, { parentsOnly: true })).slice(0, 9)
                 .map(({ name, slug, image }) => ({ name, slug, image: mediaUrl(image) })),
             products: await cards(db, rows),
             banners: banners.map((banner) => ({ ...banner, image: mediaUrl(banner.image) })),
-        });
-    });
+        };
+    }
 
-    router.get('/products', async (req, res) => {
-        const filters = Object.fromEntries(Object.entries(req.query).filter(([, value]) => typeof value === 'string'));
+    async function listProducts(queryParameters) {
+        const filters = Object.fromEntries(Object.entries(queryParameters).filter(([, value]) => typeof value === 'string'));
         const query = products(db);
         const listCategories = await categories(db);
         const listBrands = await brands(db, 'name');
@@ -147,15 +149,15 @@ export function catalog(db, router) {
         const total = Number((await query.clone().count({ count: 'p.id' }).first()).count);
         const rows = await query.select(productFields).orderBy(...ordering[sort])
             .orderBy('p.id', 'desc').limit(12).offset((page - 1) * 12);
-        res.json({ products: await cards(db, rows), categories: listCategories, brands: listBrands, currentCategory, currentBrand, sort, total,
+        return { products: await cards(db, rows), categories: listCategories, brands: listBrands, currentCategory, currentBrand, sort, total,
             page, lastPage: Math.max(1, Math.ceil(total / 12)), firstItem: rows.length ? (page - 1) * 12 + 1 : null,
             lastItem: rows.length ? (page - 1) * 12 + rows.length : null,
-        });
-    });
+        };
+    }
 
-    router.get('/products/:slug', async (req, res) => {
-        const item = await products(db).where('p.slug', req.params.slug).select(productFields).first();
-        if (!item) return res.sendStatus(404);
+    async function productDetail(slug) {
+        const item = await products(db).where('p.slug', slug).select(productFields).first();
+        if (!item) return null;
         const [product] = await cards(db, [item]);
         const specRows = await db('product_specifications').where('product_id', item.id).orderBy(['sort_order', 'id']);
         const groups = new Map();
@@ -168,29 +170,28 @@ export function catalog(db, router) {
         const related = await products(db).where('p.category_id', item.category_id).whereNot('p.id', item.id).select(productFields).limit(4);
         const availableStock = Math.max(0, Number(item.stock_quantity) - Number(item.reserved_quantity));
         const detail = Object.fromEntries(['sku', 'model_number', 'short_description', 'description', 'features', 'warranty_info', 'meta_title', 'meta_description'].map((key) => [key, item[key]]));
-        res.json({
+        return {
             product: { ...product, ...detail, availableStock, inStock: availableStock > 0 || !!item.allow_backorder,
                 images: photoRows.map(({ id, path, alt_text }) => ({ id, url: mediaUrl(path), alt_text })) },
             specifications: Array.from(groups, ([name, items]) => ({ name, items })),
             related: await cards(db, related),
-        });
-    });
+        };
+    }
 
-    router.get('/categories', async (_req, res) => {
+    async function listCategories() {
         const all = await categories(db);
-        res.json((await categories(db, { parentsOnly: true })).map((row) => ({
+        return (await categories(db, { parentsOnly: true })).map((row) => ({
             ...row, image: mediaUrl(row.image), children: all.filter((child) => child.parent_id === row.id),
-        })));
-    });
-    router.get('/brands', async (_req, res) => res.json((await brands(db)).map((brand) => ({ ...brand, logo: mediaUrl(brand.logo) }))));
+        }));
+    }
+    const listBrands = async () => (await brands(db)).map((brand) => ({ ...brand, logo: mediaUrl(brand.logo) }));
     const services = () => db('services').where('is_active', true).select('title', 'slug', 'description').orderBy('sort_order');
-    router.get('/services', async (_req, res) => res.json(await services()));
-    router.get('/services/:slug', async (req, res) => {
-        const service = await services().where('slug', req.params.slug).first();
-        if (!service) return res.sendStatus(404);
-        res.json({ service, otherServices: await services().whereNot('slug', service.slug).limit(4) });
-    });
-    router.get('/faq', async (_req, res) => {
+    async function serviceDetail(slug) {
+        const service = await services().where('slug', slug).first();
+        if (!service) return null;
+        return { service, otherServices: await services().whereNot('slug', service.slug).limit(4) };
+    }
+    async function faq() {
         const rows = await db('faqs').where('is_active', true).orderBy('sort_order');
         const groups = new Map();
         for (const { id, question, answer, category } of rows) {
@@ -198,9 +199,32 @@ export function catalog(db, router) {
             if (!groups.has(name)) groups.set(name, []);
             groups.get(name).push({ id, question, answer });
         }
-        res.json(Array.from(groups, ([name, items]) => ({ name, items })));
-    });
-    router.get('/about', async (_req, res) => res.json({ text: (await settings(db)).about_text ?? null,
+        return Array.from(groups, ([name, items]) => ({ name, items }));
+    }
+    const about = async () => ({ text: (await settings(db)).about_text ?? null,
         testimonials: await db('testimonials').where('is_active', true).select('id', 'name', 'title', 'organization', 'content').orderBy('sort_order'),
-    }));
+    });
+
+    return { layout, home, listProducts, productDetail, listCategories, listBrands, services, serviceDetail, faq, about };
+}
+
+export function catalogReader(db) {
+    const queries = catalogQueries(db);
+    const pages = {
+        '/layout': queries.layout, '/home': queries.home,
+        '/categories': queries.listCategories, '/brands': queries.listBrands,
+        '/services': queries.services, '/faq': queries.faq, '/about': queries.about,
+    };
+
+    return async (url) => {
+        const pathname = url.pathname.replace(/\/$/, '');
+        if (Object.hasOwn(pages, pathname)) return pages[pathname]();
+        if (pathname === '/products') {
+            return queries.listProducts(parseQuery(url.search.slice(1)));
+        }
+        const detail = /^\/(products|services)\/([^/]+)$/.exec(pathname);
+        if (!detail) return null;
+        const slug = decodeURIComponent(detail[2]);
+        return detail[1] === 'products' ? queries.productDetail(slug) : queries.serviceDetail(slug);
+    };
 }

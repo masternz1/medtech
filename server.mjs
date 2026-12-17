@@ -3,15 +3,17 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { makeApp } from './backend/app.mjs';
+import { catalogReader } from './backend/catalog.mjs';
 import { migrate, openDatabase } from './backend/database.mjs';
 
 const dev = process.argv.includes('--dev');
 if (existsSync('.env.node')) process.loadEnvFile('.env.node');
+const deploymentEnv = new URL('./.env', import.meta.url);
+if (!dev && existsSync(deploymentEnv)) process.loadEnvFile(deploymentEnv);
 process.env.NODE_ENV = dev ? 'development' : 'production';
 
 const port = Number(process.env.PORT || 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer from 1 to 65535.');
-process.env.MEDTECH_INTERNAL_ORIGIN = `http://127.0.0.1:${port}`;
 const hostname = process.env.BIND_HOST || (dev ? '127.0.0.1' : '0.0.0.0');
 const { default: next } = await import('next');
 const server = createServer();
@@ -32,6 +34,8 @@ async function closeResources() {
 
 try {
     await migrate(db);
+    // Next.js renderers share this process and can use the same database pool as Express.
+    globalThis[Symbol.for('medtech.catalogReader')] = catalogReader(db);
     await site.prepare();
     server.on('request', makeApp(db, site.getRequestHandler()));
     await once(server.listen(port, hostname), 'listening');
