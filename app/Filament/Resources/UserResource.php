@@ -6,13 +6,22 @@ use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Hash;
 
-class UserResource extends Resource
+class UserResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'manage_roles',
+        'view' => 'manage_roles',
+        'create' => 'manage_roles',
+        'update' => 'manage_roles',
+        'delete' => 'manage_roles',
+        'deleteAny' => 'manage_roles',
+    ];
+
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-users';

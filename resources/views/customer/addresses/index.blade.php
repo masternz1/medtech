@@ -11,7 +11,7 @@
     <div class="shell py-6" x-data="{ addModal: false }" @keydown.escape.window="addModal = false">
         @include('customer._nav')
 
-        <div class="mb-5 mt-6 flex items-center justify-between">
+        <div class="mobile-stack mb-5 mt-6 justify-between">
             <p class="text-sm text-slate-500">{{ $addresses->count() }} saved</p>
             <button @click="addModal = true" class="btn-primary">Add an address</button>
         </div>
@@ -22,9 +22,9 @@
                 <p class="mt-1 text-sm text-slate-500">Add your hospital or clinic address to speed up checkout.</p>
             </div>
         @else
-            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div class="content-cards">
                 @foreach($addresses as $addr)
-                    <div class="panel flex flex-col p-5 text-sm">
+                    <div class="panel content-card text-sm">
                         <div class="mb-2 flex items-center gap-2">
                             <span class="font-semibold capitalize text-slate-500">{{ $addr->type }}</span>
                             @if($addr->is_default)<span class="border border-brand-600 px-1.5 text-xs font-semibold text-brand-700">Default</span>@endif
@@ -48,7 +48,7 @@
         @endif
 
         <div x-show="addModal" x-cloak class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="addr-title">
-            <div @click.outside="addModal = false" class="w-full max-w-lg bg-white p-6">
+            <div @click.outside="addModal = false" class="panel w-full max-w-lg p-4 sm:p-6">
                 <div class="mb-4 flex items-center justify-between">
                     <h2 id="addr-title" class="font-display text-lg font-bold text-ink">Add an address</h2>
                     <button @click="addModal = false" class="text-2xl leading-none text-slate-400 hover:text-ink" aria-label="Close">&times;</button>
@@ -66,7 +66,7 @@
                     <div><label for="a_state" class="label">State</label><input id="a_state" type="text" name="state" required class="field"></div>
                     <div class="sm:col-span-2"><label for="a_country" class="label">Country</label><input id="a_country" type="text" name="country" value="Nigeria" required class="field"></div>
                     <label class="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2"><input type="checkbox" name="is_default" value="1" class="rounded-sm text-brand-600 focus:ring-brand-600"> Use as my default address</label>
-                    <div class="flex justify-end gap-3 sm:col-span-2">
+                    <div class="mobile-stack justify-end sm:col-span-2">
                         <button type="button" @click="addModal = false" class="btn-quiet">Cancel</button>
                         <button type="submit" class="btn-primary">Save address</button>
                     </div>

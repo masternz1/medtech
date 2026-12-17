@@ -4,7 +4,7 @@
 
 @section('content')
 
-    <div class="shell max-w-2xl py-16 sm:py-24">
+    <div class="shell section-padding max-w-2xl">
         <p class="text-sm font-semibold text-emerald-700">Request received</p>
         <h1 class="mt-1 font-display text-3xl font-bold text-ink">Thank you, we have your request</h1>
         <p class="mt-3 text-[15px] leading-relaxed text-slate-700">We received the equipment list from <b>{{ $quotation->organization_name }}</b>. A confirmation has been sent to {{ $quotation->contact_email }}.</p>
@@ -15,7 +15,7 @@
             <div class="flex justify-between gap-4 py-3"><dt class="text-slate-500">Contact</dt><dd class="text-right text-ink">{{ $quotation->contact_name }}</dd></div>
             <div class="py-3">
                 <dt class="mb-2 text-slate-500">Items requested</dt>
-                <dd><ul class="space-y-1">@foreach($quotation->items as $item)<li class="flex justify-between gap-4"><span class="text-ink">{{ $item->product_name }}</span><span class="text-slate-500">Qty {{ $item->quantity }}</span></li>@endforeach</ul></dd>
+                <dd><ul class="space-y-1">@foreach($quotation->items as $item)<li class="mobile-stack justify-between"><span class="text-ink">{{ $item->product_name }}</span><span class="text-slate-500">Qty {{ $item->quantity }}</span></li>@endforeach</ul></dd>
             </div>
         </dl>
 
@@ -26,7 +26,7 @@
             <li>The quotation is emailed to {{ $quotation->contact_email }}.</li>
         </ol>
 
-        <div class="mt-8 flex flex-wrap gap-3">
+        <div class="mobile-stack mt-8">
             <a href="{{ route('products.index') }}" class="btn-primary">Continue browsing</a>
             <a href="{{ route('home') }}" class="btn-quiet">Back to home</a>
             @auth<a href="{{ route('customer.quotations.index') }}" class="btn-quiet">My quotations</a>@endauth

@@ -40,7 +40,7 @@
 
     <div class="shell relative grid items-center gap-16 py-16 sm:py-24 lg:grid-cols-12 lg:gap-20 lg:py-32">
         <div class="lg:col-span-7">
-            <p class="eyebrow-light">Medical equipment dealers, Nigeria</p>
+            <p class="eyebrow-light">Medical equipment dealers, Lagos</p>
             <h1 class="mt-8 font-display text-[34px] font-bold leading-[1.15] tracking-tight sm:text-5xl lg:text-[56px]">Imaging and critical care equipment, <span class="text-gold-300">supplied with care.</span></h1>
             <p class="mt-8 max-w-md text-base leading-[1.9] text-white/80">Ultrasound, CT, X-ray, MRI, mammography, ventilators, monitors, dialysis machines and analyzers.</p>
             <div class="mt-12 flex flex-col gap-4 sm:flex-row">

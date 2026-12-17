@@ -23,7 +23,7 @@ class ContentSeeder extends Seeder
             ['group' => 'contact', 'key' => 'company_email', 'value' => '', 'type' => 'string', 'label' => 'Email Address'],
             ['group' => 'contact', 'key' => 'company_whatsapp', 'value' => '', 'type' => 'string', 'label' => 'WhatsApp Number'],
             ['group' => 'contact', 'key' => 'company_address', 'value' => 'Bethel Ultra Modern Plaza, Stes 113/107, 117 Shasha Rd, Doremeta Bus Stop, Akowonjo, Lagos', 'type' => 'string', 'label' => 'Business Address'],
-            ['group' => 'contact', 'key' => 'business_hours', 'value' => 'Monday – Friday: 8:00 AM – 6:00 PM | Saturday: 9:00 AM – 2:00 PM', 'type' => 'string', 'label' => 'Business Hours'],
+            ['group' => 'contact', 'key' => 'business_hours', 'value' => 'Monday – Friday: 8:00 AM – 6:00 PM | Saturday: 9:00 AM – 4:00 PM', 'type' => 'string', 'label' => 'Business Hours'],
             ['group' => 'social', 'key' => 'facebook_url', 'value' => '#', 'type' => 'string', 'label' => 'Facebook URL'],
             ['group' => 'social', 'key' => 'twitter_url', 'value' => '#', 'type' => 'string', 'label' => 'Twitter URL'],
             ['group' => 'social', 'key' => 'instagram_url', 'value' => '#', 'type' => 'string', 'label' => 'Instagram URL'],

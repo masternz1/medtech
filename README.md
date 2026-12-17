@@ -1,153 +1,41 @@
-# MedEquip Pro — Medical Equipment E-Commerce Platform
+# MedTech Distributions
 
-A professional, scalable medical equipment e-commerce and business management platform built with Laravel 11, Filament 3, Livewire 3, and Supabase PostgreSQL.
+Next.js renders the storefront. Express serves the catalog API, accounts, carts, checkout, quotations, PDF downloads and staff administration. Both run in one Node.js process under the same origin.
 
----
+## Run locally
 
-## Tech Stack
+Use Node.js 24 or a supported Node.js version specified in package.json.
 
-| Layer | Technology |
-|---|---|
-| Backend | Laravel 11, PHP 8.3 |
-| Admin Panel | Filament 3 |
-| Frontend | Blade, Livewire 3, Alpine.js, Tailwind CSS |
-| Build Tool | Vite |
-| Database | PostgreSQL (Supabase managed) |
-| File Storage | Supabase Storage (S3-compatible) |
-| Payments | Paystack, Flutterwave |
-| Email | Resend |
-| RBAC | spatie/laravel-permission |
-| PDF | barryvdh/laravel-dompdf |
-
----
-
-## Requirements
-
-- PHP 8.3+
-- Composer 2.x
-- Node.js 18+ and npm
-- PostgreSQL (via Supabase)
-
----
-
-## Local Development Setup
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/your-org/medical-web.git
-cd medical-web
-```
-
-### 2. Install PHP dependencies
-```bash
-composer install --no-security-blocking
-```
-
-### 3. Install Node dependencies
-```bash
-npm install
-```
-
-### 4. Environment configuration
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-
-Edit `.env` with your Supabase credentials and API keys.
-
-### 5. Database setup
-Ensure your Supabase PostgreSQL credentials are in `.env`, then:
-```bash
-php artisan migrate --seed
-```
-
-### 6. Create admin user
-```bash
-php artisan make:filament-user
-```
-
-### 7. Storage link
-```bash
-php artisan storage:link
-```
-
-### 8. Build frontend assets
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-### 9. Start the development server
-```bash
-php artisan serve
+Open [the storefront](http://localhost:3000). For environment overrides, copy .env.node.example to .env.node. Development uses SQLite when DATABASE_URL is empty. On the first start, it copies the existing local Laravel SQLite file named postgres into storage/app/medtech.sqlite if present. Set SQLITE_PATH to a separate file to start with an empty catalog.
+
+Existing products, categories, services, orders, quotations, customer accounts and roles can be retained by connecting Express to the existing database. Browser sessions and email links issued by Laravel use a different format. Sign in again and request a new email link when needed.
+
+## Data and administration
+
+Set DATABASE_URL to the PostgreSQL or MySQL connection string. For a new database, Express creates the store tables on startup. An existing compatible database receives two additional tables for Express sessions and account tokens. Keep a backup before connecting a new release to a live database.
+
+Existing staff accounts keep their assigned roles. For a new installation, set BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD and optionally BOOTSTRAP_ADMIN_NAME in the local environment and run:
+
+```sh
+npm run db:admin
 ```
 
-Visit: http://localhost:8000
-Admin panel: http://localhost:8000/admin
+Open /admin to manage products, inventory, categories, brands, orders, quotations, enquiries and delivery methods. The Express admin is independent of Filament. Product images accept a URL or a file path in your public media directory. If moving hosts, copy public media files separately and set PUBLIC_MEDIA_PATH to that directory.
 
----
+## Test and build
 
-## Environment Variables
+```sh
+npm run test:backend
+npm run build
+npm start
+```
 
-See `.env.example` for all required environment variables.
+Production requires DATABASE_URL or an explicit SQLITE_PATH on a persistent volume. Configure PUBLIC_ORIGIN, SMTP and payment provider keys before using registration and online payments in production.
 
-Key variables:
-- `DB_*` — Supabase PostgreSQL connection
-- `AWS_*` — Supabase Storage (S3-compatible)
-- `PAYSTACK_*` — Paystack payment gateway
-- `FLUTTERWAVE_*` — Flutterwave payment gateway
-- `RESEND_API_KEY` — Resend transactional email
-
----
-
-## Admin Panel
-
-URL: `/admin`
-
-Default roles:
-- Super Admin
-- Administrator
-- Sales Manager
-- Inventory Manager
-- Order Manager
-- Content Manager
-
----
-
-## Production Deployment
-
-See `docs/deployment.md` for full Ubuntu VPS deployment guide.
-
-Quick summary:
-1. Ubuntu 24.04 LTS VPS
-2. Nginx + PHP-FPM 8.3
-3. Supabase PostgreSQL (external)
-4. Supervisor for queue workers
-5. Laravel Scheduler via cron
-6. Let's Encrypt SSL
-
----
-
-## Development Phases
-
-- [x] Phase 1: Project Foundation (Laravel 11, Filament 3, Livewire 3, Tailwind, configs)
-- [x] Phase 2: Database & Authentication (17 Migrations, 27 Models, 6 Seeders, Breeze Auth & RBAC)
-- [x] Phase 3: Public Website (Catalog, Filters, Details, Categories, Brands, Services, RFQ, FAQs, Contact)
-- [x] Phase 4: E-Commerce (Cart, Checkout, Paystack, Flutterwave, Bank Transfer, Live Tracking, PDF Invoices)
-- [x] Phase 5: Admin Dashboard (Filament 3 Resources for Products, Orders, RFQs, Users, Categories, Brands, Enquiries & Metrics)
-- [x] Phase 6: Finalization (Full Test Suite with 35 assertions passing, PDF Proposal/Invoice downloads, documentation)
-
----
-
-## Security
-
-- Never commit `.env` files
-- All payment verifications are server-side
-- Webhook signatures are verified (HMAC)
-- Role-based access control enforced throughout
-
----
-
-## License
-
-Proprietary. All rights reserved.
+See [the Hostinger deployment guide](DEPLOY-HOSTINGER.md) for the single-app GitHub setup. The previous Laravel source remains available for historical reference and database recovery.
+For a Vercel storefront backed by a separately hosted Express app, see [the Vercel deployment guide](DEPLOY-VERCEL.md).

@@ -6,13 +6,22 @@ use App\Filament\Resources\CategoryResource\Pages;
 use App\Models\Category;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
 
-class CategoryResource extends Resource
+class CategoryResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'view_categories',
+        'view' => 'view_categories',
+        'create' => 'create_categories',
+        'update' => 'edit_categories',
+        'delete' => 'delete_categories',
+        'deleteAny' => 'delete_categories',
+    ];
+
     protected static ?string $model = Category::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-folder';

@@ -1,6 +1,16 @@
 /vendor
 /node_modules
 /.env
+/.env.node
+/.env.local
+/.env.production
+/frontend/.env*.local
+/api
+/public/index.php
+/public/.htaccess
+/public/storage
+/postgres
+/storage/app/medtech.sqlite*
 /.git
 /tests
 /storage/logs

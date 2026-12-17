@@ -6,12 +6,18 @@ use App\Filament\Resources\QuotationResource\Pages;
 use App\Models\Quotation;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 
-class QuotationResource extends Resource
+class QuotationResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'view_quotations',
+        'view' => 'view_quotations',
+        'update' => 'manage_quotations',
+    ];
+
     protected static ?string $model = Quotation::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';

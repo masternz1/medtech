@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\OrderResource;
+use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\UserResource;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Inventory;
@@ -10,7 +13,9 @@ use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\ShippingMethod;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PublicWebsiteAndEcommerceTest extends TestCase
@@ -249,7 +254,16 @@ class PublicWebsiteAndEcommerceTest extends TestCase
             'billing_snapshot'   => ['name' => 'Test Hospital'],
         ]);
 
-        $response = $this->get('/orders/track?order_number=ORD-20261104-TEST1&email=track@hospital.org');
+        $this->get('/orders/track?order_number=ORD-20261104-TEST1')->assertDontSee('Test Hospital');
+        $this->post('/orders/track', [
+            'order_number' => $order->order_number,
+            'email' => 'wrong@hospital.org',
+        ])->assertSee('No order matched')->assertDontSee('Test Hospital');
+
+        $response = $this->post('/orders/track', [
+            'order_number' => $order->order_number,
+            'email' => 'TRACK@hospital.org',
+        ]);
         $response->assertOk();
         $response->assertSee('ORD-20261104-TEST1');
         $response->assertSee('confirmed');
@@ -275,11 +289,19 @@ class PublicWebsiteAndEcommerceTest extends TestCase
             'billing_snapshot'   => ['name' => 'Test Hospital'],
         ]);
 
+        $this->get("/checkout/success/{$order->order_number}")->assertNotFound();
+        $this->get("/orders/{$order->order_number}/pdf")->assertNotFound();
+        $this->post('/orders/track', [
+            'order_number' => $order->order_number,
+            'email' => $order->guest_email,
+        ])->assertOk();
         $orderPdf = $this->get("/orders/{$order->order_number}/pdf");
         $orderPdf->assertOk();
         $this->assertEquals('application/pdf', $orderPdf->headers->get('content-type'));
 
+        $owner = User::factory()->create();
         $quotation = Quotation::create([
+            'user_id'          => $owner->id,
             'quotation_number'  => 'QUO-20261104-PDF1',
             'status'            => 'submitted',
             'organization_name' => 'Test Hospital',
@@ -289,8 +311,70 @@ class PublicWebsiteAndEcommerceTest extends TestCase
             'country'           => 'Nigeria',
         ]);
 
-        $quotePdf = $this->get("/quotations/{$quotation->quotation_number}/pdf");
+        $this->get("/quotations/confirmed/{$quotation->quotation_number}")->assertNotFound();
+        $this->get("/quotations/{$quotation->quotation_number}/pdf")->assertNotFound();
+        $this->actingAs(User::factory()->create())->get("/quotations/{$quotation->quotation_number}/pdf")->assertNotFound();
+        $quotePdf = $this->actingAs($owner)->get("/quotations/{$quotation->quotation_number}/pdf");
         $quotePdf->assertOk();
         $this->assertEquals('application/pdf', $quotePdf->headers->get('content-type'));
+    }
+
+    public function test_callbacks_only_accept_a_verified_matching_payment(): void
+    {
+        config(['paystack.secret_key' => 'test-key', 'flutterwave.secret_key' => 'test-key']);
+        Http::preventStrayRequests();
+
+        $order = Order::create([
+            'order_number' => 'ORD-20261203-VERIFY',
+            'status' => Order::STATUS_PENDING,
+            'payment_status' => Order::PAYMENT_PENDING,
+            'subtotal' => 100,
+            'total' => 100,
+            'currency' => 'NGN',
+        ]);
+        $payment = $order->payments()->create([
+            'provider' => 'flutterwave', 'reference' => 'PAY-VERIFY',
+            'amount' => 100, 'currency' => 'NGN', 'status' => 'pending',
+        ]);
+
+        $this->get(route('checkout.callback.paystack', ['reference' => $payment->reference]))->assertNotFound();
+        $this->get(route('checkout.callback.flutterwave', ['tx_ref' => $payment->reference]))->assertRedirect('/orders/track');
+        Http::assertNothingSent();
+        $this->assertEquals(Order::PAYMENT_PENDING, $order->fresh()->payment_status);
+
+        Http::fake([
+            'api.flutterwave.com/v3/transactions/111/verify' => Http::response(['data' => [
+                'tx_ref' => $payment->reference, 'currency' => 'NGN', 'amount' => 50, 'status' => 'successful',
+            ]]),
+            'api.flutterwave.com/v3/transactions/222/verify' => Http::response(['data' => [
+                'tx_ref' => $payment->reference, 'currency' => 'NGN', 'amount' => 100, 'status' => 'successful',
+            ]]),
+        ]);
+
+        $this->get(route('checkout.callback.flutterwave', ['tx_ref' => $payment->reference, 'transaction_id' => '111']))->assertRedirect('/orders/track');
+        $this->assertEquals('pending', $payment->fresh()->status);
+        $this->get(route('checkout.callback.flutterwave', ['tx_ref' => $payment->reference, 'transaction_id' => '222']))->assertRedirect('/orders/track');
+        $this->assertEquals(Order::PAYMENT_PAID, $order->fresh()->payment_status);
+        $this->assertEquals('successful', $payment->fresh()->status);
+
+        $order->update(['status' => Order::STATUS_SHIPPED]);
+        $this->get(route('checkout.callback.flutterwave', ['tx_ref' => $payment->reference, 'transaction_id' => '222']))->assertRedirect('/orders/track');
+        $this->assertEquals(Order::STATUS_SHIPPED, $order->fresh()->status);
+        Http::assertSentCount(2);
+    }
+
+    public function test_limited_staff_can_only_access_permitted_admin_resources(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $staff = User::factory()->create(['is_staff' => true]);
+        $staff->assignRole('inventory_manager');
+        $this->actingAs($staff);
+
+        $this->assertTrue(ProductResource::can('update', $this->product));
+        $this->assertFalse(ProductResource::can('delete', $this->product));
+        $this->assertFalse(OrderResource::can('viewAny'));
+        $this->assertFalse(UserResource::can('viewAny'));
+        $this->get('/admin/users')->assertForbidden();
+        $this->get('/admin/orders')->assertForbidden();
     }
 }

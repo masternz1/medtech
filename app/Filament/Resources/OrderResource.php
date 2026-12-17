@@ -6,12 +6,18 @@ use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
 use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use App\Filament\StaffResource;
 use Filament\Tables;
 use Filament\Tables\Table;
 
-class OrderResource extends Resource
+class OrderResource extends StaffResource
 {
+    protected static array $permissions = [
+        'viewAny' => 'view_orders',
+        'view' => 'view_orders',
+        'update' => 'manage_orders',
+    ];
+
     protected static ?string $model = Order::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
@@ -40,6 +46,7 @@ class OrderResource extends Resource
                                 'cancelled'  => 'Cancelled',
                                 'refunded'   => 'Refunded',
                             ])
+                            ->disabled(fn (): bool => ! auth()->user()->can('manage_payments'))
                             ->required(),
 
                         Forms\Components\Select::make('payment_status')

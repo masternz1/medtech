@@ -9,6 +9,10 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
+        if (!app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         // Create Super Admin
         $superAdmin = User::firstOrCreate(
             ['email' => 'admin@medequippro.com'],
